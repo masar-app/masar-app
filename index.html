@@ -49,6 +49,35 @@ h1{font-size:26px}h2{font-size:18px;margin-bottom:10px}
 @media(max-width:760px){aside{display:none}main{padding:14px 14px 90px}.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}
 .bn{display:flex;position:fixed;bottom:10px;inset-inline:10px;background:var(--card);border-radius:26px;box-shadow:0 8px 20px color-mix(in srgb,var(--c1) 25%,transparent);padding:6px;z-index:5;justify-content:space-around}
 .bn button{padding:9px 7px;font-size:11px;border-radius:18px;flex:1;text-align:center}.bn button.on{background:var(--c1);color:var(--c5)}h1{font-size:22px}}
+</style><style id="charcss">
+.ch{display:flex;flex-direction:column;align-items:center;gap:5px}
+.ch-fig{width:88px;height:88px;position:relative}
+.ch-fig img{filter:drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 5px 10px rgba(0,0,0,.28))}
+.ch-fig svg{filter:drop-shadow(0 5px 10px rgba(0,0,0,.22))}
+.ch-in{display:block;width:100%;height:100%}
+.ch-idle{display:block;width:100%;height:100%}
+.ch-fig svg,.ch-fig img{width:100%;height:100%;display:block}
+.ch-in.enter{animation:chIn 1.75s cubic-bezier(.2,.8,.25,1) both}
+.ch-in.enter .ch-idle{animation:chFloat 3.6s ease-in-out 1.8s infinite}
+@keyframes chIn{0%{opacity:0;transform:translateX(var(--chx,-80%)) scale(.82)}22%{opacity:1;transform:translateX(var(--chx,-80%)) scale(1)}42%{transform:translateX(-6%) rotate(-7deg) scale(1.02)}58%{transform:translateX(3%) rotate(5deg)}74%{transform:translateX(0) rotate(-2deg)}100%{transform:translateX(0) rotate(0)}}
+@keyframes chFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.ch-name{font-size:12px;font-weight:700;color:var(--htm)}
+.ch-cap{font-size:11px;color:var(--htm);background:color-mix(in srgb,var(--c5) 18%,transparent);padding:3px 9px;border-radius:10px;text-align:center;max-width:130px;line-height:1.35}
+.chside{margin:6px 0 10px}
+.chfloat{display:none}
+@media(max-width:760px){.chside{display:none}
+.chfloat{display:flex;position:fixed;inset-inline-start:10px;bottom:80px;z-index:6;background:var(--card);border-radius:20px;padding:6px 10px;box-shadow:0 6px 16px color-mix(in srgb,var(--c1) 22%,transparent)}
+.chfloat .ch-fig{width:56px;height:56px}.chfloat .ch-name{color:var(--c1);font-size:11px}.chfloat .ch-cap{display:none}.chfloat{padding:4px 8px}}
+@media(prefers-reduced-motion:reduce){.ch-in.enter,.ch-in.enter .ch-idle{animation:none!important}}
+.pick{max-width:920px;margin:0 auto;padding:26px 16px 44px}
+.pick h1{font-size:26px;margin-bottom:6px}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:14px;margin-top:20px}
+.pcard{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:14px;text-align:center;border:3px solid transparent;transition:transform .18s ease,border-color .18s ease}
+.pcard:hover{transform:translateY(-3px);border-color:var(--c3)}
+.pcard .pf{width:104px;height:104px;margin:4px auto 8px}
+.pcard .pf svg,.pcard .pf img{width:100%;height:100%;display:block}
+.pcard b{display:block;font-size:16px}
+.pcard .sp2{font-size:12px;color:var(--mut);margin-bottom:10px}
 </style></head><body><div id="app"></div>
 <script>
 const APP_NAME={ar:'مسار',en:'Masar'}; // الاسم في مكان واحد / single place for the app name
@@ -64,10 +93,113 @@ function tokens(p,mode,th){const d=mode==='dark',card=d?mixc(p[3],p[4],.7):mixc(
 return{card,mut,g1,g2,ht:d?p[0]:p[4],htm:d?mixc(p[0],g1,.82):p[3],bad:st[0],warn:st[1],shc:d?'rgba(0,0,0,.45)':mixc(p[0],'#ffffff',.16),shh:d?'rgba(255,255,255,.04)':'rgba(255,255,255,.85)'}}
 function pairs(p,mode,th){const k=tokens(p,mode,th);return[['text/bg',p[0],p[4]],['text/card',p[0],k.card],['muted/card',k.mut,k.card],['muted/bg',k.mut,p[4]],['text/inputs+chips',p[0],p[3]],['text/tiles',p[0],p[2]],['bg/accent chips',p[4],p[1]],['hero text/start',k.ht,k.g1],['hero text/end',k.ht,k.g2],['hero muted/start',k.htm,k.g1],['hero muted/end',k.htm,k.g2],['white/overdue chip','#ffffff',k.bad],['white/warn chip','#ffffff',k.warn]]}
 let S=load(),route={p:'home'},modal=null;
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s)return s}catch(e){}return{lang:'ar',theme:'elan',mode:null,custom:[...PAL.elan],customD:[...PALD.elan],tasks:[],ideas:[],goals:[],calcs:[]}}
+// ---------- characters (single swap point: CHAR_BASE + CHARS + file naming) ----------
+const CHAR_BASE='assets/';   // مجلد الصور (assets/<id>-<expression>.webp)
+const CHAR_EXT='.webp';                 // امتداد الصور
+const CHAR_USE_IMG=true;                // لو الصور مش موجودة بيرجع لرسم SVG تلقائيًا
+const CHAR_EXPR=['happy','focus','wait','sad','think','celebrate'];
+const CHARS=[
+ {id:'asfour',ar:'زقزوق',en:'Zaqzouq',spAr:'عصفور',spEn:'Sparrow'},
+ {id:'lovebird',ar:'فيروز',en:'Fairuz',spAr:'لوف بيرد',spEn:'Lovebird'},
+ {id:'cat',ar:'مشمشة',en:'Mishmisha',spAr:'قطة',spEn:'Cat'},
+ {id:'girlb',ar:'ميرا',en:'Mira',spAr:'بنت',spEn:'Girl'},
+ {id:'horsecute',ar:'فخر',en:'Fakhr',spAr:'حصان',spEn:'Horse'}
+];
+const CH=id=>CHARS.find(c=>c.id===id)||CHARS[0];
+const charName=c=>S.lang==='ar'?c.ar:c.en;
+const charSp=c=>S.lang==='ar'?c.spAr:c.spEn;
+const charSrc=(id,e)=>CHAR_BASE+id+'-'+e+CHAR_EXT;
+Object.assign(T.ar,{pickChar:'اختاري شخصيتك',pickSub:'هتظهر معاك في كل الصفحات وتتفاعل مع اللي بتعمليه. تقدري تغيريها في أي وقت من الإعدادات.',choose:'اختاريها',yourChar:'شخصيتك',changeChar:'تغيير الشخصية',replay:'شوفي الحركة تاني',m_happy:'يلا بينا',m_focus:'ركزي على اللي جاي',m_wait:'مستنياكي تبدئي',m_sad:'فيه حاجات متأخرة',m_think:'بفكر معاكي',m_celebrate:'برافو! تم'});
+Object.assign(T.en,{pickChar:'Pick your character',pickSub:'She shows up on every page and reacts to what you do. You can change her any time in Settings.',choose:'Choose her',yourChar:'Your character',changeChar:'Change character',replay:'Play the entrance again',m_happy:'Let us go',m_focus:'Stay on it',m_wait:'Waiting for you',m_sad:'Something is overdue',m_think:'Thinking with you',m_celebrate:'Nice one! Done'});
+let moodOv=null,moodT=null,introDone=false;
+function setMood(m,ms){moodOv=m;render();clearTimeout(moodT);moodT=setTimeout(()=>{moodOv=null;render()},ms||2200)}
+function charMood(){
+ if(moodOv)return moodOv;
+ if(modal)return 'think';
+ const op=S.tasks.filter(x=>!x.done),od=op.filter(x=>x.due&&x.due<todayS()),td=op.filter(x=>x.due===todayS());
+ if(od.length)return 'sad';
+ if(td.length)return 'focus';
+ if(!S.tasks.length&&!S.ideas.length&&!S.goals.length&&!S.calcs.length)return 'wait';
+ return 'happy';
+}
+function charSVG(id,e){
+ const dark='var(--chInk)',mid='var(--chBody)',hl='var(--chPlate)',acc='var(--chSoft)';
+ const st='fill="none" stroke="'+dark+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+ let body='';
+ if(id==='zaqzouq'||id==='fairuz'){
+  body='<ellipse cx="50" cy="60" rx="25" ry="23" fill="'+mid+'"/>'+
+   '<path d="M27 62 q-12 4 -14 16 q14 -2 20 -8z" fill="'+acc+'"/>'+
+   '<path d="M73 62 q12 4 14 16 q-14 -2 -20 -8z" fill="'+acc+'"/>'+
+   '<ellipse cx="50" cy="67" rx="16" ry="15" fill="'+hl+'" opacity=".92"/>'+
+   '<path d="M41 42 q9 -11 18 0 q-9 6 -18 0z" fill="'+acc+'"/>'+
+   '<path d="M50 47 l-5 8 h10z" fill="'+acc+'"/>';
+  if(id==='fairuz')body+='<path d="M50 76 c-5 -6 -12 -1 -8 5 c2 3 6 4 8 6 c2 -2 6 -3 8 -6 c4 -6 -3 -11 -8 -5z" fill="'+dark+'" opacity=".8"/>';
+ } else if(id==='mishmisha'){
+  body='<path d="M29 45 l-3 -19 l17 10z" fill="'+mid+'"/><path d="M71 45 l3 -19 l-17 10z" fill="'+mid+'"/>'+
+   '<circle cx="50" cy="58" r="25" fill="'+mid+'"/><ellipse cx="50" cy="65" rx="15" ry="13" fill="'+hl+'" opacity=".9"/>'+
+   '<path d="M22 58 h-11 M22 65 h-11 M78 58 h11 M78 65 h11" '+st+' stroke-width="2"/>';
+ } else if(id==='mira'){
+  body='<path d="M23 62 q0 -36 27 -36 q27 0 27 36 q0 12 -8 16 h-38 q-8 -4 -8 -16z" fill="'+dark+'"/>'+
+   '<circle cx="50" cy="60" r="22" fill="'+hl+'"/>'+
+   '<path d="M27 47 q23 -17 46 0" fill="'+dark+'"/>'+
+   '<circle cx="50" cy="25" r="7" fill="'+dark+'"/>';
+ } else {
+  body='<path d="M41 34 q-5 -11 1 -12 q5 -1 7 8z" fill="'+mid+'"/><path d="M59 34 q5 -11 -1 -12 q-5 -1 -7 8z" fill="'+mid+'"/>'+
+   '<path d="M36 41 q14 -9 28 0 q6 10 4 24 q-2 12 -9 17 h-18 q-7 -5 -9 -17 q-2 -14 4 -24z" fill="'+mid+'"/>'+
+   '<path d="M37 34 q13 -7 26 0" fill="'+dark+'"/>'+
+   '<ellipse cx="50" cy="73" rx="11" ry="9" fill="'+hl+'"/>';
+ }
+ const ex1=42,ex2=58,ey=56;
+ const dot=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="2.8" fill="'+dark+'"/>';
+ let eyes='',mouth='',brows='',deco='';
+ if(e==='happy'){
+  eyes='<path d="M'+(ex1-6)+' '+ey+' q6 -7 12 0" '+st+'/><path d="M'+(ex2-6)+' '+ey+' q6 -7 12 0" '+st+'/>';
+  mouth='<path d="M42 66 q8 8 16 0" '+st+'/>';
+ } else if(e==='focus'){
+  eyes=dot(ex1,ey)+dot(ex2,ey);
+  brows='<path d="M'+(ex1-8)+' '+(ey-10)+' l13 4" '+st+'/><path d="M'+(ex2+8)+' '+(ey-10)+' l-13 4" '+st+'/>';
+  mouth='<path d="M44 68 h12" '+st+'/>';
+ } else if(e==='wait'){
+  eyes='<circle cx="'+(ex1+3)+'" cy="'+ey+'" r="2.8" fill="'+dark+'"/><circle cx="'+(ex2+3)+'" cy="'+ey+'" r="2.8" fill="'+dark+'"/>';
+  brows='<path d="M'+(ex1-7)+' '+(ey-10)+' q7 -4 13 0" '+st+'/><path d="M'+(ex2-6)+' '+(ey-10)+' q7 -4 13 0" '+st+'/>';
+  mouth='<circle cx="50" cy="68" r="3.4" fill="'+dark+'" opacity=".8"/>';
+ } else if(e==='sad'){
+  eyes=dot(ex1,ey+1)+dot(ex2,ey+1);
+  brows='<path d="M'+(ex1-8)+' '+(ey-12)+' q8 3 13 9" '+st+'/><path d="M'+(ex2+8)+' '+(ey-12)+' q-8 3 -13 9" '+st+'/>';
+  mouth='<path d="M42 70 q8 -7 16 0" '+st+'/>';
+  deco='<circle cx="'+(ex2+12)+'" cy="'+(ey+7)+'" r="2.4" fill="'+acc+'"/>';
+ } else if(e==='think'){
+  eyes='<circle cx="'+(ex1+1)+'" cy="'+(ey-3)+'" r="2.8" fill="'+dark+'"/><circle cx="'+(ex2+1)+'" cy="'+(ey-3)+'" r="2.8" fill="'+dark+'"/>';
+  brows='<path d="M'+(ex2-6)+' '+(ey-13)+' q7 -5 13 -2" '+st+'/>';
+  mouth='<path d="M44 69 q6 -3 12 0" '+st+'/>';
+  deco='<circle cx="76" cy="34" r="2.4" fill="'+acc+'"/><circle cx="83" cy="26" r="3.4" fill="'+acc+'"/><circle cx="91" cy="17" r="4.6" fill="'+acc+'"/>';
+ } else {
+  eyes='<path d="M'+(ex1-6)+' '+ey+' q6 -7 12 0" '+st+'/><path d="M'+(ex2-6)+' '+ey+' q6 -7 12 0" '+st+'/>';
+  mouth='<path d="M41 64 q9 13 18 0 q-9 5 -18 0z" fill="'+dark+'"/>';
+  deco='<path d="M18 28 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="'+acc+'"/><path d="M85 60 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="'+acc+'"/>';
+ }
+ return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="'+hl+'" stroke="'+dark+'" stroke-width="2" opacity=".97"/><g transform="translate(50 52) scale(1.06) translate(-50 -52)">'+body+eyes+brows+mouth+deco+'</g></svg>';
+}
+function charFallback(img){img.outerHTML=charSVG(img.dataset.c,img.dataset.e)}
+function charFig(id,e){
+ if(!CHAR_USE_IMG)return charSVG(id,e);
+ return '<img src="'+charSrc(id,e)+'" alt="" data-c="'+id+'" data-e="'+e+'" onerror="charFallback(this)">';
+}
+function charWidget(cls){
+ const c=CH(S.char),e=charMood(),enter=(S.charIntro||!introDone);
+ const x=S.lang==='ar'?'80%':'-80%';
+ return '<div class="ch '+cls+'"><div class="ch-fig"><span class="ch-in '+(enter?'enter':'')+'" style="--chx:'+x+'" onanimationend="if(event.animationName===&#39;chIn&#39;)charIntroEnd()"><span class="ch-idle">'+charFig(c.id,e)+'</span></span></div><div class="ch-name">'+esc(charName(c))+'</div><div class="ch-cap">'+t('m_'+e)+'</div></div>';
+}
+function charIntroEnd(){introDone=true;if(S.charIntro){S.charIntro=false;save()}}
+function charPicker(){
+ const dark=mode()==='dark';
+ return '<div class="pick"><div class="row"><div class="sp"><h1>'+t('pickChar')+'</h1><p class="mut">'+t('pickSub')+'</p></div><button class="iconb" data-act="tmode" aria-label="mode">'+(dark?SUN:MOON)+'</button><button class="lang" data-act="lang">'+(S.lang==='ar'?'English':'عربي')+'</button></div><div class="pick-grid">'+CHARS.map(c=>'<div class="pcard"><div class="pf">'+charFig(c.id,'happy')+'</div><b>'+esc(charName(c))+'</b><div class="sp2">'+esc(charSp(c))+'</div><button class="btn" data-act="charpick" data-id="'+c.id+'">'+t('choose')+'</button></div>').join('')+'</div></div>';
+}
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s)return s}catch(e){}return{lang:'ar',theme:'elan',mode:null,custom:[...PAL.elan],customD:[...PALD.elan],char:null,charIntro:false,tasks:[],ideas:[],goals:[],calcs:[]}}
 function mode(){if(!S.mode){S.mode=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';localStorage.setItem(KEY,JSON.stringify(S))}return S.mode}
 function pal(){const d=mode()==='dark';if(!S.customD)S.customD=[...PALD.elan];return S.theme==='custom'?(d?S.customD:S.custom):((d?PALD:PAL)[S.theme]||(d?PALD:PAL).elan)}
-function applyTheme(){const r=document.documentElement,p=pal(),m=mode(),k=tokens(p,m,S.theme);r.dataset.theme=S.theme;r.dataset.mode=m;r.style.colorScheme=m;p.forEach((c,i)=>r.style.setProperty('--c'+(i+1),c));for(const n in k)r.style.setProperty('--'+n,k[n])}
+function applyTheme(){const r=document.documentElement,p=pal(),m=mode(),k=tokens(p,m,S.theme);r.dataset.theme=S.theme;r.dataset.mode=m;r.style.colorScheme=m;p.forEach((c,i)=>r.style.setProperty('--c'+(i+1),c));for(const n in k)r.style.setProperty('--'+n,k[n]);const Ls=p.map(c=>lum(c)),hi=p[Ls.indexOf(Math.max(...Ls))],lo=p[Ls.indexOf(Math.min(...Ls))];r.style.setProperty('--chPlate',hi);r.style.setProperty('--chInk',lo);r.style.setProperty('--chBody',mixc(lo,hi,.3));r.style.setProperty('--chSoft',mixc(lo,hi,.6))}
 function lum(h){const v=[1,3,5].map(i=>{const x=parseInt(h.substr(i,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
 function ratio(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
@@ -101,8 +233,9 @@ const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 function nav(){return[['home',t('home')],['tasks',t('tasks')],['ideas',t('ideas')],['goals',t('goals')],['calcs',t('calcs')],['settings',t('settings')]]}
 function render(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';document.title=APP_NAME[S.lang];applyTheme();
 const n=nav(),p=route.p.split(':')[0];
+if(!S.char){document.getElementById('app').innerHTML=charPicker();return}
 let v={settings:vSettings,home:vHome,tasks:vTasks,ideas:vIdeas,goals:vGoals,calcs:vCalcs,calc:vCalc}[p]();
-document.getElementById('app').innerHTML=`<aside><div class="brand"><span class="logo">${esc(APP_NAME[S.lang][0])}</span>${esc(APP_NAME[S.lang])}</div>${n.map(([k,l])=>`<button class="nav ${p===k||(p==='calc'&&k==='calcs')?'on':''}" data-go="${k}">${l}</button>`).join('')}<div class="sp"></div><div class="mut" style="color:var(--htm);font-size:12px;padding:8px">${t('localNote')}</div></aside><main><div class="top"><div class="mut">${esc(APP_NAME[S.lang])}</div><div class="row"><button class="iconb" data-act="tmode" aria-label="mode">${mode()==='dark'?SUN:MOON}</button><button class="lang" data-act="lang">${S.lang==='ar'?'English':'عربي'}</button></div></div>${v}</main><div class="bn">${n.map(([k,l])=>`<button class="${p===k||(p==='calc'&&k==='calcs')?'on':''}" data-go="${k}">${l}</button>`).join('')}</div>${modal?modalHtml():''}`}
+document.getElementById('app').innerHTML=`<aside><div class="brand"><span class="logo">${esc(APP_NAME[S.lang][0])}</span>${esc(APP_NAME[S.lang])}</div>${n.map(([k,l])=>`<button class="nav ${p===k||(p==='calc'&&k==='calcs')?'on':''}" data-go="${k}">${l}</button>`).join('')}<div class="sp"></div>${charWidget('chside')}<div class="mut" style="color:var(--htm);font-size:12px;padding:8px">${t('localNote')}</div></aside><main><div class="top"><div class="mut">${esc(APP_NAME[S.lang])}</div><div class="row"><button class="iconb" data-act="tmode" aria-label="mode">${mode()==='dark'?SUN:MOON}</button><button class="lang" data-act="lang">${S.lang==='ar'?'English':'عربي'}</button></div></div>${v}</main><div class="bn">${n.map(([k,l])=>`<button class="${p===k||(p==='calc'&&k==='calcs')?'on':''}" data-go="${k}">${l}</button>`).join('')}</div>${charWidget('chfloat')}${modal?modalHtml():''}`}
 function taskRow(x){const od=!x.done&&x.due&&x.due<todayS();return`<div class="item ${x.done?'done':''}"><button class="chk ${x.done?'on':''}" data-act="tdone" data-id="${x.id}">${x.done?'✓':''}</button><div class="sp"><div class="tt">${esc(x.title)}</div><div class="mut"><span class="chip ${x.pr[0]}">${t(x.pr)}</span>${x.due?`<span class="chip ${od?'bad':''}">${fdate(x.due)}</span>`:''}${x.rep!=='none'?`<span class="chip">↻ ${t(x.rep)}</span>`:''}</div></div><button class="btn sec sm" data-act="tedit" data-id="${x.id}">${t('edit')}</button></div>`}
 function vHome(){const op=S.tasks.filter(x=>!x.done),td=op.filter(x=>x.due===todayS()),od=op.filter(x=>x.due&&x.due<todayS());
 const foc=[...op].sort((a,b)=>PR[a.pr]-PR[b.pr]||(a.due||'9').localeCompare(b.due||'9')).slice(0,4);const g=S.goals[0];
@@ -134,7 +267,7 @@ return`<h1 style="margin-bottom:14px">${t('settings')}</h1>
 <div class="card"><h2>${t('mode')}</h2><div class="seg"><button class="${!dk?'on':''}" data-act="setmode" data-m="light">${sun}${t('light_m')}</button><button class="${dk?'on':''}" data-act="setmode" data-m="dark">${moon}${t('dark_m')}</button></div></div>
 <div class="card"><h2>${t('theme')}</h2><div class="mut">${t('palettes')}</div><div class="grid g2" style="margin-top:10px">${Object.keys(PAL).map(k=>`<div class="card th ${S.theme===k?'on':''}" style="margin:0" data-act="theme" data-k="${k}"><b>${t('th_'+k)}</b>${sw((dk?PALD:PAL)[k])}</div>`).join('')}<div class="card th ${S.theme==='custom'?'on':''}" style="margin:0" data-act="theme" data-k="custom"><b>${t('custom')}</b>${sw(dk?S.customD:S.custom)}</div></div></div>
 <div class="card"><h2>${t('myPalette')}</h2><div class="mut">${t('pick')}</div><div class="row wrap" style="margin:12px 0;gap:16px">${(dk?S.customD:S.custom).map((c,i)=>`<label style="text-align:center;font-size:11px"><input type="color" value="${c}" data-cc="${i}"><div class="mut">${lbl[i]}</div></label>`).join('')}</div><div class="mut" id="ctr">${t('contrast')}: ${Math.min(...pr).toFixed(1)}:1 · ${ok?t('contrastOk'):'⚠ '+t('contrastLow')}</div><div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="cdef">${t('resetDef')}</button></div></div>
-<div class="card"><h2>${t('language')}</h2><div class="tabs" style="margin:0"><button class="${S.lang==='ar'?'on':''}" data-act="setlang" data-l="ar">العربية</button><button class="${S.lang==='en'?'on':''}" data-act="setlang" data-l="en">English</button></div></div>`}
+<div class="card"><h2>${t('yourChar')}</h2><div class="row"><div class="ch-fig" style="width:58px;height:58px">${charFig(S.char,charMood())}</div><div class="sp"><b>${esc(charName(CH(S.char)))}</b><div class="mut">${esc(charSp(CH(S.char)))}</div></div></div><div class="row" style="margin-top:12px;gap:8px"><button class="btn sec sm" data-act="charreset">${t('changeChar')}</button><button class="btn sec sm" data-act="charreplay">${t('replay')}</button></div></div><div class="card"><h2>${t('language')}</h2><div class="tabs" style="margin:0"><button class="${S.lang==='ar'?'on':''}" data-act="setlang" data-l="ar">العربية</button><button class="${S.lang==='en'?'on':''}" data-act="setlang" data-l="en">English</button></div></div>`}
 // ---------- modal
 function modalHtml(){const m=modal;return`<div class="modal"><form data-form="1"><h2>${m.title}</h2>${m.fields.map(f=>`<div class="fld"><label>${f.l}</label>${f.type==='select'?`<select name="${f.n}">${f.o.map(o=>`<option value="${esc(o[0])}" ${String(o[0])===String(f.v)?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input name="${f.n}" type="${f.type||'text'}" value="${esc(f.v??'')}" ${f.req?'required':''} ${f.type==='number'?'step="any" min="0"':''}>`}</div>`).join('')}<div class="row" style="margin-top:14px"><button class="btn sp" type="submit">${t('save')}</button>${m.del?`<button class="btn danger" type="button" data-act="mdelx">${t('del')}</button>`:''}<button class="btn sec" type="button" data-act="mclose">${t('cancel')}</button></div></form></div>`}
 const prOpts=()=>['high','medium','low'].map(k=>[k,t(k)]),repOpts=()=>['none','daily','weekly','monthly'].map(k=>[k,t(k)]);
@@ -143,7 +276,7 @@ function taskForm(x){open(x?t('edit'):t('newTask'),[{n:'title',l:t('title'),v:x?
 // ---------- actions
 const A={setmode(d){S.mode=d.m},tmode(){S.mode=mode()==='dark'?'light':'dark'},theme(d){S.theme=d.k},cdef(){S.theme='elan';S.custom=[...PAL.elan];S.customD=[...PALD.elan]},setlang(d){S.lang=d.l},lang(){S.lang=S.lang==='ar'?'en':'ar'},sample,
 tnew(){taskForm()},tedit(d){const x=S.tasks.find(x=>x.id===d.id);taskForm(x);modal.del=()=>{S.tasks=S.tasks.filter(y=>y!==x)}},
-tdone(d){const x=S.tasks.find(x=>x.id===d.id);x.done=!x.done;if(x.done&&x.rep!=='none'){S.tasks.push({...x,id:uid(),done:false,due:nextDue(x.due||todayS(),x.rep)})}},
+tdone(d){const x=S.tasks.find(x=>x.id===d.id);x.done=!x.done;if(x.done)setMood('celebrate',2600);if(x.done&&x.rep!=='none'){S.tasks.push({...x,id:uid(),done:false,due:nextDue(x.due||todayS(),x.rep)})}},
 inew(){open(t('newIdea'),[{n:'text',l:t('idea'),req:1}],d=>S.ideas.push({id:uid(),conv:false,...d}))},
 i2t(d){const i=S.ideas.find(x=>x.id===d.id);i.conv=true;S.tasks.push({id:uid(),title:i.text,pr:'medium',due:todayS(),rep:'none',done:false})},idel(d){S.ideas=S.ideas.filter(x=>x.id!==d.id)},
 gnew(){open(t('newGoal'),[{n:'title',l:t('title'),req:1},{n:'start',l:t('start'),type:'date',v:todayS()},{n:'end',l:t('end'),type:'date',v:addDays(todayS(),30)},{n:'n',l:t('phases'),type:'number',v:4}],d=>{const n=Math.min(6,Math.max(1,parseInt(d.n)||4));if(d.end<=d.start)d.end=addDays(d.start,7);S.goals.push(mkGoal(d.title,d.start,d.end,n))})},
@@ -156,7 +289,10 @@ edel(d){const c=S.calcs.find(x=>x.id===d.c);c.exp=c.exp.filter(e=>e.id!==d.id)},
 minv(d){const c=S.calcs.find(x=>x.id===d.id);open(t('invite'),[{n:'email',l:t('email'),type:'email',req:1},{n:'role',l:t('role'),type:'select',o:[['viewer',t('viewer')],['editor',t('editor')]]}],m=>{c.members=c.members.filter(x=>x.email!==m.email);c.members.push(m)})},
 mdel(d){const c=S.calcs.find(x=>x.id===d.c);c.members=c.members.filter(m=>m.email!==d.e)},
 link(d){const u=location.href.split('#')[0]+'#invite='+d.id;navigator.clipboard&&navigator.clipboard.writeText(u);alert(t('copied'))},
-mclose(){modal=null},mdelx(){modal.del();modal=null}};
+mclose(){modal=null},mdelx(){modal.del();modal=null},
+charpick(d){S.char=d.id;S.charIntro=true;introDone=false;moodOv=null},
+charreset(){S.char=null},
+charreplay(){S.charIntro=true;introDone=false;moodOv=null}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act],[data-f]');if(!el)return;
 if(el.dataset.go){route={p:el.dataset.go};}else if(el.dataset.f){route.f=el.dataset.f}else{const a=el.dataset.act;if(a==='mclose'&&0){}A[a]&&A[a]({...el.dataset})}save();render()});
 document.addEventListener('input',e=>{const i=e.target.dataset&&e.target.dataset.cc;if(i===undefined)return;const dk=mode()==='dark';(dk?S.customD:S.custom)[+i]=e.target.value;S.theme='custom';save();applyTheme();const mn=Math.min(...pairs(pal(),mode(),S.theme).map(x=>ratio(x[1],x[2])));const c=document.getElementById('ctr');if(c)c.textContent=t('contrast')+': '+mn.toFixed(1)+':1 · '+(mn>=4.5?t('contrastOk'):'⚠ '+t('contrastLow'))});
@@ -164,7 +300,8 @@ document.addEventListener('change',e=>{if(e.target.dataset.as){const v=e.target.
 document.addEventListener('submit',e=>{e.preventDefault();if(!modal)return;const d=Object.fromEntries(new FormData(e.target));modal.ok(d);modal=null;save();render()});
 route=(location.hash.match(/#r=(.+)/)||[])[1]?{p:decodeURIComponent(location.hash.match(/#r=(.+)/)[1])}:route;
 const q=new URLSearchParams(location.search);if(q.get('demo')&&!S.tasks.length){if(q.get('lang'))S.lang=q.get('lang');sample()}
-if(q.get('lang'))S.lang=q.get('lang');if(q.get('theme'))S.theme=q.get('theme');if(q.get('mode'))S.mode=q.get('mode');
+if(q.get('lang'))S.lang=q.get('lang');if(q.get('char')){S.char=q.get('char');S.charIntro=true;introDone=false}
+if(q.get('theme'))S.theme=q.get('theme');if(q.get('mode'))S.mode=q.get('mode');
 if(q.get('calc')){route={p:'calc:'+S.calcs[0].id};if(q.get('as')){route.as=q.get('as');route.asE='manager@example.com'}}
 render();if(q.get('modal')==='task')taskForm();
 </script></body></html>
