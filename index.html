@@ -102,7 +102,7 @@ const CHAR_EXPR=['happy','focus','wait','sad','think','celebrate'];
 const CHARS=[
  {id:'asfour',ar:'زقزوق',en:'Zaqzouq',spAr:'عصفور',spEn:'Sparrow'},
  {id:'lovebird',ar:'فيروز',en:'Fairuz',spAr:'لوف بيرد',spEn:'Lovebird'},
- {id:'cat',ar:'مشمشة',en:'Mishmisha',spAr:'قطة',spEn:'Cat'},
+ {id:'cat',ar:'مشمشة',en:'Mishmish',spAr:'قطة',spEn:'Cat'},
  {id:'girlb',ar:'ميرا',en:'Mira',spAr:'بنت',spEn:'Girl'},
  {id:'horsecute',ar:'فخر',en:'Fakhr',spAr:'حصان',spEn:'Horse'}
 ];
@@ -110,8 +110,8 @@ const CH=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const charName=c=>S.lang==='ar'?c.ar:c.en;
 const charSp=c=>S.lang==='ar'?c.spAr:c.spEn;
 const charSrc=(id,e)=>CHAR_BASE+id+'-'+e+CHAR_EXT;
-Object.assign(T.ar,{pickChar:'اختاري شخصيتك',pickSub:'هتظهر معاك في كل الصفحات وتتفاعل مع اللي بتعمليه. تقدري تغيريها في أي وقت من الإعدادات.',choose:'اختاريها',yourChar:'شخصيتك',changeChar:'تغيير الشخصية',replay:'شوفي الحركة تاني',m_happy:'يلا بينا',m_focus:'ركزي على اللي جاي',m_wait:'مستنياكي تبدئي',m_sad:'فيه حاجات متأخرة',m_think:'بفكر معاكي',m_celebrate:'برافو! تم'});
-Object.assign(T.en,{pickChar:'Pick your character',pickSub:'She shows up on every page and reacts to what you do. You can change her any time in Settings.',choose:'Choose her',yourChar:'Your character',changeChar:'Change character',replay:'Play the entrance again',m_happy:'Let us go',m_focus:'Stay on it',m_wait:'Waiting for you',m_sad:'Something is overdue',m_think:'Thinking with you',m_celebrate:'Nice one! Done'});
+Object.assign(T.ar,{pickChar:'اختاري شخصيتك',pickSub:'هتظهر معاك في كل الصفحات وتتفاعل مع اللي بتعمليه. تقدري تغيريها في أي وقت من الإعدادات.',choose:'اختار',yourChar:'شخصيتك',changeChar:'تغيير الشخصية',replay:'شوفي الحركة تاني',m_happy:'يلا بينا',m_focus:'ركزي على اللي جاي',m_wait:'مستنياكي تبدئي',m_sad:'فيه حاجات متأخرة',m_think:'بفكر معاكي',m_celebrate:'برافو! تم'});
+Object.assign(T.en,{pickChar:'Pick your character',pickSub:'Shows up on every page and reacts to what you do. You can change it any time in Settings.',choose:'Choose',yourChar:'Your character',changeChar:'Change character',replay:'Play the entrance again',m_happy:'Let us go',m_focus:'Stay on it',m_wait:'Waiting for you',m_sad:'Something is overdue',m_think:'Thinking with you',m_celebrate:'Nice one! Done'});
 let moodOv=null,moodT=null,introDone=false;
 function setMood(m,ms){moodOv=m;render();clearTimeout(moodT);moodT=setTimeout(()=>{moodOv=null;render()},ms||2200)}
 function charMood(){
