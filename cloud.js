@@ -10,23 +10,23 @@ var ON=!DEMO && typeof window.supabase!=='undefined' && !!SBURL;
 /* ---------- text */
 var I={
  ar:{login:'تسجيل الدخول',signup:'إنشاء حساب',email:'الإيميل',password:'الباسورد',name:'الاسم',phone:'الموبايل',
-  loginTitle:'ادخلي على حسابك',loginSub:'بياناتك بتتحفظ على السيرفر وتفتحيها من أي جهاز.',
+  loginTitle:'ادخل على حسابك',loginSub:'بياناتك بتتحفظ على السيرفر وتفتحها من أي جهاز.',
   orWith:'أو',googleBtn:'الدخول بجوجل',
-  noAccount:'معندكيش حساب؟',haveAccount:'عندك حساب بالفعل؟',forgot:'نسيت الباسورد؟',
-  authErr:'مش عارف أدخل. راجعي الإيميل والباسورد.',authNeed:'اكتبي الإيميل والباسورد.',resetSent:'بعتنالك لينك تغيير الباسورد على الإيميل.',resetNeed:'اكتبي الإيميل الأول.',
+  noAccount:'معندكش حساب؟',haveAccount:'عندك حساب بالفعل؟',forgot:'نسيت الباسورد؟',
+  authErr:'مش عارف أدخل. راجع الإيميل والباسورد.',authNeed:'اكتب الإيميل والباسورد.',resetSent:'بعتنالك لينك تغيير الباسورد على الإيميل.',resetNeed:'اكتب الإيميل الأول.',
   loading:'لحظة…',cloud:'السيرفر والمزامنة',cloudOff:'مش متوصل',signedInAs:'داخل بحساب',signOut:'تسجيل الخروج',
   syncNow:'تحديث من السيرفر',synced:'متزامن',syncing:'بيزامن…',syncFail:'المزامنة وقعت، هحاول تاني',
   exportBtn:'تصدير نسخة من بياناتي',importBtn:'استيراد نسخة',importTitle:'مراجعة الاستيراد',importNew:'جديد',
   importConfirm:'استيراد',cancel:'إلغاء',
-  localDataTitle:'عندك بيانات على المتصفح',localDataBody:'دي بياناتك اللي على الجهاز. تحبي ترفعيها على السيرفر؟',
-  uploadBtn:'ارفعيها للسيرفر',laterBtn:'مش دلوقتي',uploaded:'اترفعت للسيرفر ✓',
+  localDataTitle:'عندك بيانات على المتصفح',localDataBody:'دي بياناتك اللي على الجهاز. تحب ترفعها على السيرفر؟',
+  uploadBtn:'ارفعها للسيرفر',laterBtn:'مش دلوقتي',uploaded:'اترفعت للسيرفر ✓',
   keepLocal:'بيانات المتصفح زي ما هي. مفيش حاجة اتمسحت.',
   roles:'الشخصيات',newRole:'+ شخصية جديدة',roleName:'اسم الشخصية',roleTasks:'مهام الشخصية',
-  addRoleTask:'+ مهمة للشخصية',noRoleTasks:'لسه مفيش مهام. ضيفي مهام الشخصية.',delRole:'حذف',
-  myJob:'وظيفتك',jobOther:'وظيفة تانية',jobFree:'أو اكتبي وظيفتك بنفسك',
+  addRoleTask:'+ مهمة للشخصية',noRoleTasks:'لسه مفيش مهام. ضيف مهام الشخصية.',delRole:'حذف',
+  myJob:'وظيفتك',jobOther:'وظيفة تانية',jobFree:'أو اكتب وظيفتك بنفسك',
   mergeTitle:'في بيانات على السيرفر وعلى الجهاز',mergeBody:'هضيف اللي على الجهاز من غير ما أمسح حاجة من السيرفر.',
-  mergeBtn:'ضيفي بيانات الجهاز',rows:'صفوف',done:'تم',nothingNew:'مفيش حاجة جديدة تضيفيها',pwNew:'باسورد جديد',pwSave:'حفظ الباسورد',
-  expTitle:'تصدير بيانات الحسابات',expBody:'كل الحسابات المسجّلة: الاسم والسن والموبايل والإيميل والوظيفة وتاريخ التسجيل. الملف بيتنزّل على جهازك، ومفيش أى حاجة بتتمسح.',expCsv:'تنزيل CSV',expXlsx:'تنزيل Excel',expDone:'اتنزّل: {n} حساب',expErr:'التصدير ماقدرش يشتغل'},
+  mergeBtn:'ضيف بيانات الجهاز',rows:'صفوف',done:'تم',nothingNew:'مفيش حاجة جديدة تضيفها',pwNew:'باسورد جديد',pwSave:'حفظ الباسورد',
+  expTitle:'تصدير بيانات الحسابات',expBody:'كل الحسابات المسجّلة: الاسم والسن والموبايل والإيميل والوظيفة وتاريخ التسجيل. الملف بيتنزّل على جهازك، ومفيش أى حاجة بتتمسح.',expCsv:'تنزيل CSV',expXlsx:'تنزيل Excel',expDone:'اتنزّل: {n} حساب',expErr:'التصدير ماقدرش يشتغل',adminBadge:'أدمن'},
  en:{login:'Sign in',signup:'Create account',email:'Email',password:'Password',name:'Name',phone:'Phone',
   loginTitle:'Sign in to your account',loginSub:'Your data is saved on the server and opens on any device.',
   orWith:'or',googleBtn:'Continue with Google',
@@ -44,7 +44,7 @@ var I={
   myJob:'Your job',jobOther:'Other job',jobFree:'Or type your own job',
   mergeTitle:'There is data on the server and on this device',mergeBody:'I will add the device rows without deleting anything on the server.',
   mergeBtn:'Add device data',rows:'rows',done:'Done',nothingNew:'Nothing new to add',pwNew:'New password',pwSave:'Save password',
-  expTitle:'Export accounts',expBody:'Every account that signed up: name, age, phone, email, job and sign-up date. The file downloads to this device; nothing is deleted.',expCsv:'Download CSV',expXlsx:'Download Excel',expDone:'Downloaded: {n} accounts',expErr:'Export failed'}
+  expTitle:'Export accounts',expBody:'Every account that signed up: name, age, phone, email, job and sign-up date. The file downloads to this device; nothing is deleted.',expCsv:'Download CSV',expXlsx:'Download Excel',expDone:'Downloaded: {n} accounts',expErr:'Export failed',adminBadge:'Admin'}
 };
 Object.keys(I).forEach(function(k){Object.assign(T[k],I[k])});
 
@@ -502,7 +502,7 @@ function cloudCard(){
   if(!ON) return '<div class="card"><h2>'+t('cloud')+'</h2><div class="mut">'+t('cloudOff')+'</div></div>';
   var st=syncErr?t('syncFail'):(syncBusy?t('syncing'):t('synced'));
   return '<div class="card"><h2>'+t('cloud')+'</h2>'+
-    '<div class="mut">'+t('signedInAs')+': <b>'+esc(myEmail)+'</b></div>'+
+    '<div class="mut">'+t('signedInAs')+': <b>'+esc(myEmail)+'</b>'+(isAdmin?' · <b>'+t('adminBadge')+'</b>':'')+'</div>'+
     '<div class="mut">'+st+(lastSync?' · '+new Date(lastSync).toLocaleTimeString(loc2()):'')+'</div>'+
     (importPending?'<div class="card" style="background:var(--c3);margin-top:10px"><b>'+t('localDataTitle')+'</b><div class="row wrap" style="gap:6px;margin:6px 0">'+summaryHTML()+'</div><button class="btn sm" data-act="uploadlocal">'+t('uploadBtn')+'</button></div>':'')+
     '<div class="row wrap" style="margin-top:10px;gap:8px">'+
