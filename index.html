@@ -128,7 +128,7 @@ h1{font-size:26px}h2{font-size:18px;margin-bottom:10px}
 .pcard .sp2{font-size:12px;color:var(--mut);margin-bottom:10px}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head><body><div id="app"></div>
-<script src="assets/images.js?v=20261210c"></script>
+<script src="assets/images.js?v=20261211a"></script>
 <script>
 const APP_NAME={ar:'مسار',en:'Masar'}; // الاسم في مكان واحد / single place for the app name
 const T={
@@ -153,7 +153,8 @@ const CHARS=[
  {id:'lovebird',ar:'فيروز',en:'Fairuz',spAr:'لوف بيرد',spEn:'Lovebird'},
  {id:'cat',ar:'مشمشة',en:'Mishmish',spAr:'قطة',spEn:'Cat'},
  {id:'girlb',ar:'ميرا',en:'Mira',spAr:'بنت',spEn:'Girl'},
- {id:'horsecute',ar:'فخر',en:'Fakhr',spAr:'حصان',spEn:'Horse'}
+ {id:'horsecute',ar:'فخر',en:'Fakhr',spAr:'حصان',spEn:'Horse'},
+ {id:'catboy',ar:'آدم',en:'Adam',spAr:'صاحب قطة',spEn:'Boy with cat'}
 ];
 const CH=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const charName=c=>S.lang==='ar'?c.ar:c.en;
@@ -528,5 +529,5 @@ if(q.get('selftest')){const log=[],ok=(n,c)=>log.push((c?'PASS ':'FAIL ')+n);
  document.documentElement.setAttribute('data-selftest',log.join(' | '));
 }
 </script>
-<script src="cloud.js?v=20261210m"></script>
+<script src="cloud.js?v=20261211a"></script>
 </body></html>
