@@ -260,7 +260,7 @@ function mascotPick(){
   try{ chosen=(S&&S.char)||''; }catch(e){}
   if(!chosen){ try{ chosen=JSON.parse(localStorage.getItem('masar.v1')||'{}').char||''; }catch(e){} }
   if(chosen&&all[chosen]) return chosen;
-  var ids=['asfour','lovebird','cat','girlb','horsecute','miro','hamoudi'].filter(function(id){return all[id]});
+  var ids=['asfour','lovebird','cat','girlb','horsecute','miro','hamoudi','loz','joz'].filter(function(id){return all[id]});
   if(!ids.length) return 'asfour';
   var slot=null; try{ var sv=localStorage.getItem('mc.slot'); slot=(sv===null||sv==='')?null:parseInt(sv,10); }catch(e){}
   if(slot!==null&&!isNaN(slot)){

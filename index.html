@@ -122,7 +122,7 @@ h1{font-size:26px}h2{font-size:18px;margin-bottom:10px}
 .pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:14px;margin-top:20px}
 .pcard{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:14px;text-align:center;border:3px solid transparent;transition:transform .18s ease,border-color .18s ease}
 .pcard:hover{transform:translateY(-3px);border-color:var(--c3)}
-.pcard .pf{width:118px;height:168px;margin:4px auto 8px}
+.pcard .pf{width:100%;max-width:150px;height:168px;margin:4px auto 8px}
 .pcard .pf svg,.pcard .pf img{width:100%;height:100%;display:block;object-fit:contain}
 .pcard b{display:block;font-size:16px}
 .pcard .sp2{font-size:12px;color:var(--mut);margin-bottom:10px}
@@ -155,7 +155,9 @@ const CHARS=[
  {id:'girlb',ar:'ميرا',en:'Mira',spAr:'بنت',spEn:'Girl'},
  {id:'horsecute',ar:'فخر',en:'Fakhr',spAr:'حصان',spEn:'Horse'},
  {id:'miro',ar:'ميرو',en:'Miro',spAr:'ولد',spEn:'Boy'},
- {id:'hamoudi',ar:'حمودي',en:'Hamoudi',spAr:'ولد',spEn:'Boy'}
+ {id:'hamoudi',ar:'حمودي',en:'Hamoudi',spAr:'ولد',spEn:'Boy'},
+ {id:'loz',ar:'لوز',en:'Loz',spAr:'كتكوت',spEn:'Chick'},
+ {id:'joz',ar:'جوز',en:'Joz',spAr:'بطريق',spEn:'Penguin'}
 ];
 const CH=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const charName=c=>S.lang==='ar'?c.ar:c.en;
