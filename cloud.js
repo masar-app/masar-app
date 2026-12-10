@@ -11,6 +11,7 @@ var ON=!DEMO && typeof window.supabase!=='undefined' && !!SBURL;
 var I={
  ar:{login:'تسجيل الدخول',signup:'إنشاء حساب',email:'الإيميل',password:'الباسورد',name:'الاسم',phone:'الموبايل',
   loginTitle:'ادخلي على حسابك',loginSub:'بياناتك بتتحفظ على السيرفر وتفتحيها من أي جهاز.',
+  orWith:'أو',googleBtn:'الدخول بجوجل',
   noAccount:'معندكيش حساب؟',haveAccount:'عندك حساب بالفعل؟',forgot:'نسيت الباسورد؟',
   authErr:'مش عارف أدخل. راجعي الإيميل والباسورد.',authNeed:'اكتبي الإيميل والباسورد.',resetSent:'بعتنالك لينك تغيير الباسورد على الإيميل.',resetNeed:'اكتبي الإيميل الأول.',
   loading:'لحظة…',cloud:'السيرفر والمزامنة',cloudOff:'مش متوصل',signedInAs:'داخل بحساب',signOut:'تسجيل الخروج',
@@ -27,6 +28,7 @@ var I={
   mergeBtn:'ضيفي بيانات الجهاز',rows:'صفوف',done:'تم',nothingNew:'مفيش حاجة جديدة تضيفيها',pwNew:'باسورد جديد',pwSave:'حفظ الباسورد'},
  en:{login:'Sign in',signup:'Create account',email:'Email',password:'Password',name:'Name',phone:'Phone',
   loginTitle:'Sign in to your account',loginSub:'Your data is saved on the server and opens on any device.',
+  orWith:'or',googleBtn:'Continue with Google',
   noAccount:'No account yet?',haveAccount:'Already have an account?',forgot:'Forgot password?',
   authErr:'Could not sign in. Check the email and password.',authNeed:'Enter your email and password.',resetSent:'A password reset link is on its way.',resetNeed:'Enter your email first.',
   loading:'One moment…',cloud:'Server and sync',cloudOff:'Not connected',signedInAs:'Signed in as',signOut:'Sign out',
@@ -239,25 +241,84 @@ function syncMembers(R){
 }
 
 /* ---------- auth screen */
+function mascotSrc(){
+  var id='asfour';
+  try{ id=(S&&S.char)||id; }catch(e){}
+  if(!id){ try{ id=(JSON.parse(localStorage.getItem('masar.v1')||'{}').char)||'asfour'; }catch(e){} }
+  var all=window.CHAR_IMAGES||{};
+  var m=all[id]||all.asfour||{};
+  return m.happy||m.celebrate||m.think||m.wait||'';
+}
+(function(){
+  if(document.getElementById('mc-auth-css')) return;
+  var st=document.createElement('style'); st.id='mc-auth-css';
+  st.textContent=[
+  '.mc-auth{position:fixed;inset:0;z-index:999;overflow:auto;background:linear-gradient(170deg,var(--c1) 0%,var(--c2) 38%,var(--c3) 78%,var(--c5) 100%)}',
+  '[data-mode="dark"] .mc-auth{background:linear-gradient(170deg,#2C0E14 0%,var(--c1) 42%,var(--c2) 100%)}',
+  '.mc-wrap{position:relative;max-width:420px;margin:0 auto;padding:clamp(150px,34vw,178px) 16px 44px}',
+  '.mc-art{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:clamp(118px,32vw,150px);z-index:1;pointer-events:none}',
+  '.mc-art img{display:block;width:100%;height:auto;transform:rotate(-4deg);filter:drop-shadow(0 10px 18px rgba(0,0,0,.3))}',
+  '.mc-f{position:absolute;display:grid;place-items:center;border-radius:12px;background:var(--c5);border:1px solid rgba(0,0,0,.06);box-shadow:0 6px 14px rgba(0,0,0,.25);color:var(--c1)}',
+  '.mc-f svg{width:60%;height:60%}',
+  'mc-f1{width:30px;height:30px;left:-34px;top:58px;animation:mcf 5s ease-in-out infinite}',
+  'mc-f2{width:26px;height:26px;right:-30px;top:30px;animation:mcf 6.5s ease-in-out infinite .6s}',
+  'mc-f3{width:24px;height:24px;right:-22px;bottom:16px;animation:mcf 7.5s ease-in-out infinite 1.2s}',
+  '.mc-star{position:absolute;color:var(--c4);opacity:.85;font-size:14px;animation:mcf 4.5s ease-in-out infinite}',
+  '.mc-star.s1{left:2%;top:-2px}.mc-star.s2{right:6%;top:-6px;font-size:10px;animation-delay:1s}.mc-star.s3{left:-2%;bottom:2px;font-size:11px;animation-delay:1.6s}',
+  '@keyframes mcf{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}',
+  '.mc-card{position:relative;z-index:2;background:var(--card);border-radius:26px;padding:22px 18px 20px;box-shadow:0 18px 40px rgba(0,0,0,.22);backdrop-filter:blur(2px)}',
+  '.mc-head{display:flex;align-items:center;gap:10px}',
+  '.mc-logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--c4);color:var(--c1);font-weight:700}',
+  '.mc-inp{position:relative;display:block}',
+  '.mc-inp svg.ic{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut);opacity:.75;pointer-events:none}',
+  '.mc-inp input{padding-inline-start:38px!important}',
+  '.mc-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer}',
+  '.mc-eye svg{width:19px;height:19px}',
+  '.mc-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid color-mix(in srgb,var(--c1) 18%,transparent);background:color-mix(in srgb,var(--c5) 70%,transparent);border-radius:14px;padding:11px;font:inherit;font-weight:600;color:var(--c1);cursor:pointer;margin-top:10px}',
+  '.mc-sep{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:var(--mut);font-size:12px}',
+  '.mc-sep:before,.mc-sep:after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--c1) 16%,transparent)}',
+  '@media(max-width:420px){.mc-wrap{padding-top:clamp(92px,26vw,110px)}.mc-art{width:clamp(120px,38vw,150px)}.mc-card{border-radius:22px;padding:18px 14px}}'
+  ].join('');
+  document.head.appendChild(st);
+})();
+var ICON={user:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>',
+  lock:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>',
+  mail:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg>',
+  phone:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3.5" width="10" height="17" rx="2.4"/><path d="M11 18h2"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>'};
+function eyeBtn(){
+  return '<button type="button" class="mc-eye" aria-label="show" onclick="var i=document.getElementById(\'au-pass\');if(!i)return;i.type=i.type===\'password\'?\'text\':\'password\';this.setAttribute(\'aria-pressed\',i.type===\'text\'?\'true\':\'false\')">'+ICON.eye+'</button>';
+}
+function fld(id,label,icon,type,auto,extra){
+  return '<div class="fld"><label for="'+id+'">'+esc(label)+'</label><span class="mc-inp">'+(ICON[icon]||'')+
+    '<input id="'+id+'" type="'+(type||'text')+'"'+(auto?' autocomplete="'+auto+'"':'')+(extra||'')+'>'+
+    (type==='password'?eyeBtn():'')+'</span></div>';
+}
 function authScreen(){
-  var signup=authMode==='signup';
-  return '<div style="max-width:430px;margin:5vh auto;padding:0 14px">'+
-   '<div class="card"><div class="row"><span class="logo" style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--c4);font-weight:700">'+esc(APP_NAME[S.lang][0])+'</span>'+
-   '<b class="sp" style="font-size:20px">'+esc(APP_NAME[S.lang])+'</b>'+
+  var signup=authMode==='signup', src=mascotSrc();
+  return '<div class="mc-auth"><div class="mc-wrap">'+
+   '<div class="mc-art">'+(src?'<img src="'+src+'" alt="">':'')+
+     '<span class="mc-f mc-f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg></span>'+
+     '<span class="mc-f mc-f2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 13 4.5 4.5L19 7"/></svg></span>'+
+     '<span class="mc-f mc-f3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6.5h16v9H10l-4 3v-3H4Z"/></svg></span>'+
+     '<span class="mc-star s1">&#10022;</span><span class="mc-star s2">&#10022;</span><span class="mc-star s3">&#10022;</span></div>'+
+   '<div class="mc-card"><div class="mc-head"><span class="mc-logo">'+esc(APP_NAME[S.lang][0])+'</span>'+
+   '<b class="sp" style="font-size:19px">'+esc(APP_NAME[S.lang])+'</b>'+
    '<button class="lang" data-act="lang">'+(S.lang==='ar'?'English':'عربي')+'</button></div>'+
-   '<h2 style="margin-top:16px">'+t(signup?'signup':'loginTitle')+'</h2>'+
-   '<p class="mut">'+t('loginSub')+'</p>'+
-   (signup?'<div class="fld"><label>'+t('name')+'</label><input id="au-name" autocomplete="name"></div>'+
-           '<div class="fld"><label>'+t('phone')+'</label><input id="au-phone" inputmode="tel" autocomplete="tel"></div>':'')+
-   '<div class="fld"><label>'+t('email')+'</label><input id="au-email" type="email" autocomplete="username"></div>'+
-   '<div class="fld"><label>'+t('password')+'</label><input id="au-pass" type="password" autocomplete="'+(signup?'new-password':'current-password')+'"></div>'+
+   '<h2 style="margin:14px 0 2px">'+t(signup?'signup':'loginTitle')+'</h2>'+
+   '<p class="mut" style="margin:0 0 10px">'+t('loginSub')+'</p>'+
+   (signup?fld('au-name',t('name'),'user','text','name')+fld('au-phone',t('phone'),'phone','tel','tel',' inputmode="tel"'):'')+
+   fld('au-email',t('email'),'mail','email','username')+
+   fld('au-pass',t('password'),'lock','password',signup?'new-password':'current-password')+
    (authMsg?'<div class="mut" style="color:var(--bad)">'+esc(authMsg)+'</div>':'')+
    '<div class="row" style="margin-top:14px;gap:8px"><button class="btn sp" data-act="authgo">'+t(signup?'signup':'login')+'</button></div>'+
+   (window.MASAR_GOOGLE?'<div class="mc-sep">'+t('orWith')+'</div>'+
+     '<button class="mc-go" data-act="authgoogle"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"/><path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1A10 10 0 0 0 2 12c0 1.6.4 3.2 1.1 4.6L6.4 14Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.6 9.6 0 0 0 12 2 10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.6 9.4 6 12 6Z"/></svg>'+t('googleBtn')+'</button>':'')+
    '<div class="row wrap" style="margin-top:12px;gap:10px"><button class="btn sec sm" data-act="authtoggle">'+t(signup?'haveAccount':'noAccount')+'</button>'+
    (signup?'':'<button class="btn sec sm" data-act="authforgot">'+t('forgot')+'</button>')+'</div>'+
-   '<p class="mut" style="margin-top:14px">'+t('keepLocal')+'</p></div></div>';
+   (importPending?'<p class="mut" style="margin-top:14px">'+t('keepLocal')+'</p>':'')+
+   '</div></div></div>';
 }
-function val(id){var e=document.getElementById(id);return e?(e.value||'').trim():''}
 function doAuth(){
   var email=val('au-email'), pass=(document.getElementById('au-pass')||{}).value||'';
   if(!email||!pass){note(t('authNeed'));render();return}
