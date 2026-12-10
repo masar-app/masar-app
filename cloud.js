@@ -98,7 +98,7 @@ function rowsFromState(){
     }
   });
   var p=S.profile||{};
-  R.profile.push({id:me,name:p.name||'',job:p.job||'',stage:p.stage||'',roles:p.roles||[],brand:p.brand||'',email:p.email||myEmail,phone:p.phone||''});
+  R.profile.push({id:me,name:p.name||'',age:p.age?Number(p.age):null,job:p.job||'',stage:p.stage||'',roles:p.roles||[],brand:p.brand||'',email:p.email||myEmail,phone:p.phone||''});
   return R;
 }
 function idsOf(R){
@@ -146,7 +146,7 @@ function applySrv(sv){
   });
   if(sv.profile){
     var p=sv.profile;
-    S.profile={name:p.name||'',job:p.job||'',stage:p.stage||'',roles:p.roles||[],brand:p.brand||'',email:p.email||myEmail,phone:p.phone||''};
+    S.profile={name:p.name||'',age:p.age||'',job:p.job||'',stage:p.stage||'',roles:p.roles||[],brand:p.brand||'',email:p.email||myEmail,phone:p.phone||''};
   }
   memberSig={};
   S.calcs.forEach(function(c){memberSig[c.id]=JSON.stringify(c.members||[])});
@@ -260,12 +260,29 @@ function mascotPick(){
   if(chosen&&all[chosen]) return chosen;
   var ids=['asfour','lovebird','cat','girlb','horsecute'].filter(function(id){return all[id]});
   if(!ids.length) return 'asfour';
+  var slot=null; try{ var sv=localStorage.getItem('mc.slot'); slot=(sv===null||sv==='')?null:parseInt(sv,10); }catch(e){}
+  if(slot!==null&&!isNaN(slot)){
+    var dn=Math.floor(Date.now()/86400000);
+    return ids[((slot+dn)%ids.length+ids.length)%ids.length];
+  }
   var seed='';
   try{ seed=localStorage.getItem('mc.pseed')||''; if(!seed){ seed=Math.random().toString(36).slice(2,10); localStorage.setItem('mc.pseed',seed); } }catch(e){ seed=''; }
   var day=''; try{ day=new Date().toISOString().slice(0,10); }catch(e){}
   var str=seed+'|'+deviceSeed()+'|'+day, h=0;
   for(var i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))|0; }
   return ids[Math.abs(h)%ids.length];
+}
+function claimPersona(){
+  try{ var v=localStorage.getItem('mc.slot'); if(v!==null&&v!=='') return; }catch(e){ return }
+  if(!sb) return;
+  var dev='';
+  try{ dev=localStorage.getItem('mc.pseed')||''; if(!dev){ dev=Math.random().toString(36).slice(2,10); localStorage.setItem('mc.pseed',dev) } }catch(e){ return }
+  sb.rpc('claim_persona',{p_device:dev}).then(function(r){
+    if(r&&!r.error&&r.data!==null&&r.data!==undefined){
+      try{ localStorage.setItem('mc.slot',String(r.data)) }catch(e){}
+      if(!sess) render();
+    }
+  }).catch(function(){});
 }
 function mascotSrc(){
   var all=window.CHAR_IMAGES||{};
@@ -340,7 +357,7 @@ function authScreen(){
    '<button class="lang" data-act="lang">'+(S.lang==='ar'?'English':'عربي')+'</button></div>'+
    '<h2 style="margin:14px 0 2px">'+t(signup?'signup':'loginTitle')+'</h2>'+
    '<p class="mut" style="margin:0 0 10px">'+t('loginSub')+'</p>'+
-   (signup?fld('au-name',t('name'),'user','text','name')+fld('au-phone',t('phone'),'phone','tel','tel',' inputmode="tel"'):'')+
+   (signup?fld('au-name',t('name'),'user','text','name')+fld('au-age',t('age'),'user','number','',' min="10" max="100" inputmode="numeric" placeholder="'+esc(t('agePh'))+'"')+fld('au-phone',t('phone'),'phone','tel','tel',' inputmode="tel"'):'')+
    fld('au-email',t('email'),'mail','email','username')+
    fld('au-pass',t('password'),'lock','password',signup?'new-password':'current-password')+
    (authMsg?'<div class="mut" style="color:var(--bad)">'+esc(authMsg)+'</div>':'')+
@@ -355,8 +372,13 @@ function authScreen(){
 function doAuth(){
   var email=val('au-email'), pass=(document.getElementById('au-pass')||{}).value||'';
   if(!email||!pass){note(t('authNeed'));render();return}
+  if(authMode==='signup'){
+    var ag=parseInt(val('au-age'),10);
+    if(!val('au-name')||!val('au-phone')){note(t('authNeed'));render();return}
+    if(!ag||ag<10||ag>100){note(t('ageNeed'));render();return}
+  }
   var p = authMode==='signup'
-    ? sb.auth.signUp({email:email,password:pass,options:{data:{name:val('au-name'),phone:val('au-phone')}}})
+    ? sb.auth.signUp({email:email,password:pass,options:{data:{name:val('au-name'),phone:val('au-phone'),age:parseInt(val('au-age'),10)||null}}})
     : sb.auth.signInWithPassword({email:email,password:pass});
   p.then(function(r){
     if(r.error){ note(t('authErr')+' ('+r.error.message+')'); render(); return }
@@ -378,6 +400,7 @@ function onSession(s){
 function boot(){
   if(!ON){ ready=true; return }
   sb=window.supabase.createClient(SBURL,SBKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  claimPersona();
   sb.auth.getSession().then(function(r){
     var s=r.data&&r.data.session;
     if(s){ sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); return loadCloud(); }
@@ -549,6 +572,11 @@ tplList=tplList2;
 
 Object.assign(A,{
   authtoggle:function(){ authMode=(authMode==='signup'?'login':'signup'); note(''); render(); },
+  authgoogle:function(){ if(!sb){ note(t('authErr')); render(); return }
+    var back=location.origin+location.pathname;
+    sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:back,queryParams:{prompt:'select_account'}}}).then(function(r){
+      if(r.error){ note(t('authErr')+' ('+r.error.message+')'); render() }
+    }).catch(function(){ note(t('authErr')); render() }); },
   authgo:function(){ doAuth(); },
   authforgot:function(){ doForgot(); },
   signout:function(){ hideBanner(); sb.auth.signOut().then(function(){ sess=null; me=null; ready=true; render(); }); },

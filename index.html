@@ -159,8 +159,8 @@ const CH=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const charName=c=>S.lang==='ar'?c.ar:c.en;
 const charSp=c=>S.lang==='ar'?c.spAr:c.spEn;
 const charSrc=(id,e)=>CHAR_BASE+id+'-'+e+CHAR_EXT;
-Object.assign(T.ar,{pickChar:'اختاري شخصيتك',pickSub:'هتظهر معاك في كل الصفحات وتتفاعل مع اللي بتعمليه. تقدري تغيريها في أي وقت من الإعدادات.',choose:'اختار',cap_home:'نبدأ منين؟',cap_calcs:'كل قرش في مكانه',cap_ideas:'فكرة النهاردة… خطة بكرة',cap_goals:'خطوة ورا خطوة',newPhase:'مرحلة جديدة',yourChar:'شخصيتك',changeChar:'تغيير الشخصية',replay:'شوفي الحركة تاني',m_happy:'يلا بينا',m_focus:'ركزي على اللي جاي',m_wait:'مستنياكي تبدئي',m_sad:'فيه حاجات متأخرة',m_think:'بفكر معاكي',m_celebrate:'برافو! تم'});
-Object.assign(T.en,{pickChar:'Pick your character',pickSub:'Shows up on every page and reacts to what you do. You can change it any time in Settings.',choose:'Choose',cap_home:'Where to start?',cap_calcs:'Every pound counted',cap_ideas:'An idea today, a plan tomorrow',cap_goals:'Step by step',newPhase:'New phase',yourChar:'Your character',changeChar:'Change character',replay:'Play the entrance again',m_happy:'Let us go',m_focus:'Stay on it',m_wait:'Waiting for you',m_sad:'Something is overdue',m_think:'Thinking with you',m_celebrate:'Nice one! Done'});
+Object.assign(T.ar,{age:'السن',agePh:'مثال: ٢٦',ageNeed:'اكتبي السن',pickChar:'اختاري شخصيتك',pickSub:'هتظهر معاك في كل الصفحات وتتفاعل مع اللي بتعمليه. تقدري تغيريها في أي وقت من الإعدادات.',choose:'اختار',cap_home:'نبدأ منين؟',cap_calcs:'كل قرش في مكانه',cap_ideas:'فكرة النهاردة… خطة بكرة',cap_goals:'خطوة ورا خطوة',newPhase:'مرحلة جديدة',yourChar:'شخصيتك',changeChar:'تغيير الشخصية',replay:'شوفي الحركة تاني',m_happy:'يلا بينا',m_focus:'ركزي على اللي جاي',m_wait:'مستنياكي تبدئي',m_sad:'فيه حاجات متأخرة',m_think:'بفكر معاكي',m_celebrate:'برافو! تم'});
+Object.assign(T.en,{age:'Age',agePh:'e.g. 26',ageNeed:'Enter your age',pickChar:'Pick your character',pickSub:'Shows up on every page and reacts to what you do. You can change it any time in Settings.',choose:'Choose',cap_home:'Where to start?',cap_calcs:'Every pound counted',cap_ideas:'An idea today, a plan tomorrow',cap_goals:'Step by step',newPhase:'New phase',yourChar:'Your character',changeChar:'Change character',replay:'Play the entrance again',m_happy:'Let us go',m_focus:'Stay on it',m_wait:'Waiting for you',m_sad:'Something is overdue',m_think:'Thinking with you',m_celebrate:'Nice one! Done'});
 let moodOv=null,moodT=null,introDone=false;
 function setMood(m,ms){moodOv=m;render();clearTimeout(moodT);moodT=setTimeout(()=>{moodOv=null;render()},ms||2200)}
 function charMood(){
@@ -402,6 +402,7 @@ function profCard(){
  const p=S.profile||{},jobs=[['','—'],['student',t('job_student')],['grad',t('job_grad')],['emp',t('job_emp')],['free',t('job_free')],['own',t('job_own')]];
  return `<div class="card"><h2>${t('profile')}</h2>
  <div class="fld"><label>${t('pName')}</label><input id="pf-name" value="${esc(p.name||'')}"></div>
+ <div class="fld"><label>${t('age')}</label><input id="pf-age" type="number" min="10" max="100" placeholder="${t('agePh')}" value="${p.age||''}"></div>
  <div class="fld"><label>${t('pJob')}</label><select id="pf-job">${jobs.map(j=>`<option value="${j[0]}" ${(p.job||'')===j[0]?'selected':''}>${j[1]}</option>`).join('')}</select></div>
  <div class="fld"><label>${t('jobFree')}</label><input id="pf-jobx" value="${esc(['','student','grad','emp','free','own'].indexOf(p.job||'')<0?(p.job||''):'')}"></div>
  ${(p.job==='student'||/student|طالب|طالبة/i.test(p.job||''))?`<div class="fld"><label>${t('stage')}</label><select id="pf-stage">${['school','high','uni','grad'].map(k=>`<option value="${k}" ${(p.stage||'uni')===k?'selected':''}>${t('st_'+k)}</option>`).join('')}</select></div>`:''}
@@ -466,7 +467,7 @@ incnew(d){const c=S.calcs.find(x=>x.id===d.id);open(t('addIncome'),[{n:'item',l:
 incdel(d){const c=S.calcs.find(x=>x.id===d.c);c.inc=c.inc.filter(e=>e.id!==d.id)},
 addcat(d){const c=S.calcs.find(x=>x.id===d.id);open(t('newCat'),[{n:'name',l:t('name'),req:1}],x=>{const n=(x.name||'').trim();if(n&&c.cats.indexOf(n)<0)c.cats.push(n)})},
 eedit(d){const c=S.calcs.find(x=>x.id===d.c),e=c.exp.find(y=>y.id===d.id);if(!e)return;open(t('edit'),[{n:'item',l:t('item'),v:e.item,req:1},{n:'amt',l:t('amount'),type:'number',v:e.amt,req:1},{n:'cat',l:t('category'),v:catName(c,e),list:catsOf(c)},{n:'from',l:t('from'),v:e.from},{n:'note',l:t('note'),v:e.note},{n:'date',l:t('date'),type:'date',v:e.date}],x=>{e.item=x.item;e.amt=+x.amt;e.cat=x.cat;e.from=x.from;e.note=x.note;e.date=x.date;if(x.cat&&c.cats.indexOf(x.cat)<0)c.cats.push(x.cat)})},
-profsave(){const g=id=>{const el=document.getElementById(id);return el?el.value:''};S.profile.name=g('pf-name');const jx=(g('pf-jobx')||'').trim();S.profile.job=jx||g('pf-job');const st=document.getElementById('pf-stage');if(st)S.profile.stage=st.value;S.profile.brand=g('pf-brand');S.profile.email=g('pf-email');S.profile.phone=g('pf-phone');if(S.profile.job==='student'&&S.profile.roles.indexOf('student')<0)S.profile.roles.push('student');render()},
+profsave(){const g=id=>{const el=document.getElementById(id);return el?el.value:''};S.profile.name=g('pf-name');S.profile.age=+(g('pf-age')||0)||'';const jx=(g('pf-jobx')||'').trim();S.profile.job=jx||g('pf-job');const st=document.getElementById('pf-stage');if(st)S.profile.stage=st.value;S.profile.brand=g('pf-brand');S.profile.email=g('pf-email');S.profile.phone=g('pf-phone');if(S.profile.job==='student'&&S.profile.roles.indexOf('student')<0)S.profile.roles.push('student');render()},
 trole(d){const k=d.k,i=S.profile.roles.indexOf(k);if(i>=0)S.profile.roles.splice(i,1);else S.profile.roles.push(k);tsel={};render()},
 tstage(d){S.profile.stage=d.k;tsel={};render()},
 tpick(d){const i=d.k;tsel[i]=!tsel[i];render()},
@@ -527,5 +528,5 @@ if(q.get('selftest')){const log=[],ok=(n,c)=>log.push((c?'PASS ':'FAIL ')+n);
  document.documentElement.setAttribute('data-selftest',log.join(' | '));
 }
 </script>
-<script src="cloud.js?v=20261210h"></script>
+<script src="cloud.js?v=20261210i"></script>
 </body></html>
