@@ -241,12 +241,23 @@ function syncMembers(R){
 }
 
 /* ---------- auth screen */
+function mascotPick(){
+  var all=window.CHAR_IMAGES||{}, chosen='';
+  try{ chosen=(S&&S.char)||''; }catch(e){}
+  if(!chosen){ try{ chosen=JSON.parse(localStorage.getItem('masar.v1')||'{}').char||''; }catch(e){} }
+  if(chosen&&all[chosen]) return chosen;
+  var ids=['asfour','lovebird','cat','girlb','horsecute'].filter(function(id){return all[id]});
+  if(!ids.length) return 'asfour';
+  var seed='';
+  try{ seed=localStorage.getItem('mc.pseed')||''; if(!seed){ seed=Math.random().toString(36).slice(2,10); localStorage.setItem('mc.pseed',seed); } }catch(e){ seed='anon'; }
+  var day=''; try{ day=new Date().toISOString().slice(0,10); }catch(e){}
+  var str=seed+'|'+day, h=0;
+  for(var i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))|0; }
+  return ids[Math.abs(h)%ids.length];
+}
 function mascotSrc(){
-  var id='asfour';
-  try{ id=(S&&S.char)||id; }catch(e){}
-  if(!id){ try{ id=(JSON.parse(localStorage.getItem('masar.v1')||'{}').char)||'asfour'; }catch(e){} }
   var all=window.CHAR_IMAGES||{};
-  var m=all[id]||all.asfour||{};
+  var m=all[mascotPick()]||all.asfour||{};
   return m.happy||m.celebrate||m.think||m.wait||'';
 }
 (function(){
