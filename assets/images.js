@@ -1,3 +1,3 @@
 /* mascot images: base64 parts loaded in parallel (binary upload to the repo is blocked) */
-(function(){var p=['assets/char-1.js?v=20261211a','assets/char-2.js?v=20261211a','assets/char-3.js?v=20261211a','assets/char-4.js?v=20261211a'];
+(function(){var p=['assets/char-1.js?v=20261212a','assets/char-2.js?v=20261212a','assets/char-3.js?v=20261212a','assets/char-4.js?v=20261212a','assets/char-5.js?v=20261212a'];
 p.forEach(function(src){var s=document.createElement('script');s.src=src;s.onload=function(){try{render()}catch(e){}};document.head.appendChild(s)})})();

@@ -122,7 +122,7 @@ h1{font-size:26px}h2{font-size:18px;margin-bottom:10px}
 .pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:14px;margin-top:20px}
 .pcard{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:14px;text-align:center;border:3px solid transparent;transition:transform .18s ease,border-color .18s ease}
 .pcard:hover{transform:translateY(-3px);border-color:var(--c3)}
-.pcard .pf{width:104px;height:104px;margin:4px auto 8px}
+.pcard .pf{width:118px;height:168px;margin:4px auto 8px}
 .pcard .pf svg,.pcard .pf img{width:100%;height:100%;display:block;object-fit:contain}
 .pcard b{display:block;font-size:16px}
 .pcard .sp2{font-size:12px;color:var(--mut);margin-bottom:10px}
@@ -154,7 +154,8 @@ const CHARS=[
  {id:'cat',ar:'مشمشة',en:'Mishmish',spAr:'قطة',spEn:'Cat'},
  {id:'girlb',ar:'ميرا',en:'Mira',spAr:'بنت',spEn:'Girl'},
  {id:'horsecute',ar:'فخر',en:'Fakhr',spAr:'حصان',spEn:'Horse'},
- {id:'catboy',ar:'ميرو',en:'Miro',spAr:'ولد',spEn:'Boy'}
+ {id:'miro',ar:'ميرو',en:'Miro',spAr:'ولد',spEn:'Boy'},
+ {id:'hamoudi',ar:'حمودي',en:'Hamoudi',spAr:'ولد',spEn:'Boy'}
 ];
 const CH=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 const charName=c=>S.lang==='ar'?c.ar:c.en;
@@ -255,6 +256,7 @@ function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){
 if(!s)s={lang:'ar',theme:'elan',mode:null,custom:[...PAL.elan],customD:[...PALD.elan],char:null,charIntro:false,tasks:[],ideas:[],goals:[],calcs:[]};
 if(!s.profile)s.profile={name:'',job:'',stage:'',roles:[],brand:'',email:'',phone:''};
 if(!Array.isArray(s.profile.roles))s.profile.roles=[];
+if(s.char==='catboy')s.char='miro';
 ['tasks','ideas','goals','calcs'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
 (s.calcs||[]).forEach(c=>{c.inc=Array.isArray(c.inc)?c.inc:[];c.exp=Array.isArray(c.exp)?c.exp:[];c.catLimits=c.catLimits||{};c.members=c.members||[];c.cats=Array.isArray(c.cats)?c.cats:[];c.exp.forEach(e=>{if(typeof e.cat==='number')e.cat=c.cats[e.cat]||''})});
 return s}
