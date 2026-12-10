@@ -401,6 +401,9 @@ function boot(){
   if(!ON){ ready=true; return }
   sb=window.supabase.createClient(SBURL,SBKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   claimPersona();
+  function personaRefresh(){ try{ if(!sess) render() }catch(e){} }
+  setTimeout(personaRefresh,700);
+  window.addEventListener('load',personaRefresh);
   sb.auth.getSession().then(function(r){
     var s=r.data&&r.data.session;
     if(s){ sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); return loadCloud(); }
