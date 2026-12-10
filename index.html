@@ -126,7 +126,8 @@ h1{font-size:26px}h2{font-size:18px;margin-bottom:10px}
 .pcard .pf svg,.pcard .pf img{width:100%;height:100%;display:block;object-fit:contain}
 .pcard b{display:block;font-size:16px}
 .pcard .sp2{font-size:12px;color:var(--mut);margin-bottom:10px}
-</style></head><body><div id="app"></div>
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head><body><div id="app"></div>
 <script src="assets/images.js"></script>
 <script>
 const APP_NAME={ar:'مسار',en:'Masar'}; // الاسم في مكان واحد / single place for the app name
@@ -261,7 +262,7 @@ function pal(){const d=mode()==='dark';if(!S.customD)S.customD=[...PALD.elan];re
 function applyTheme(){const r=document.documentElement,p=pal(),m=mode(),k=tokens(p,m,S.theme);r.dataset.theme=S.theme;r.dataset.mode=m;r.style.colorScheme=m;p.forEach((c,i)=>r.style.setProperty('--c'+(i+1),c));for(const n in k)r.style.setProperty('--'+n,k[n]);const Ls=p.map(c=>lum(c)),hi=p[Ls.indexOf(Math.max(...Ls))],lo=p[Ls.indexOf(Math.min(...Ls))];r.style.setProperty('--chPlate',hi);r.style.setProperty('--chInk',lo);r.style.setProperty('--chBody',mixc(lo,hi,.3));r.style.setProperty('--chSoft',mixc(lo,hi,.6))}
 function lum(h){const v=[1,3,5].map(i=>{const x=parseInt(h.substr(i,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
 function ratio(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));if(window.cloudSave)cloudSave()}
 const t=k=>T[S.lang][k]||k, esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const loc=()=>S.lang==='ar'?'ar-EG-u-nu-latn':'en-US';
@@ -391,8 +392,8 @@ function vTemplates(){
  const r=S.profile.roles||[],list=tplList(),n=list.filter((x,i)=>tsel[i]).length;
  return `<div class="split"><div class="split-main">
  <div class="phead"><h1 class="sp">${t('templates')}</h1><button class="btn sec" data-go="tasks">← ${t('tasks')}</button></div>
- <div class="card"><h2>${t('roles')}</h2><div class="mut">${t('tmplIntro')}</div><div class="row wrap" style="gap:8px;margin-top:10px">${ROLES.map(k=>`<button style="padding:8px 14px;border-radius:16px;font-size:13px;font-weight:700;${r.indexOf(k)>=0?'background:var(--c1);color:var(--c5)':'background:var(--c4);color:var(--c1)'}" data-act="trole" data-k="${k}">${t('role_'+k)}</button>`).join('')}</div>
- ${r.indexOf('student')>=0?`<div style="margin-top:14px"><label class="mut">${t('stage')}</label><div class="tabs" style="margin-top:6px">${['school','high','uni','grad'].map(k=>`<button class="${(S.profile.stage||'uni')===k?'on':''}" data-act="tstage" data-k="${k}">${t('st_'+k)}</button>`).join('')}</div></div>`:''}
+ <div class="card"><h2>${t('roles')}</h2><div class="mut">${t('tmplIntro')}</div><div class="row wrap" style="gap:8px;margin-top:10px">${ROLES.map(k=>`<button style="padding:8px 14px;border-radius:16px;font-size:13px;font-weight:700;${r.indexOf(k)>=0?'background:var(--c1);color:var(--c5)':'background:var(--c4);color:var(--c1)'}" data-act="trole" data-k="${k}">${t('role_'+k)}</button>`).join('')}${(window.masarCloud?masarCloud.personaChips():'')}</div>
+ ${(window.masarCloud?masarCloud.personaEditors():'')}${r.indexOf('student')>=0?`<div style="margin-top:14px"><label class="mut">${t('stage')}</label><div class="tabs" style="margin-top:6px">${['school','high','uni','grad'].map(k=>`<button class="${(S.profile.stage||'uni')===k?'on':''}" data-act="tstage" data-k="${k}">${t('st_'+k)}</button>`).join('')}</div></div>`:''}
  </div>
  ${list.length?`<div class="card"><div class="row"><h2 class="sp" style="margin:0">${t('templates')}</h2><button class="btn" data-act="tadd">${t('addSelected')}${n?' · '+n:''}</button></div>${list.map((x,i)=>`<div class="item"><button class="chk ${tsel[i]?'on':''}" data-act="tpick" data-k="${i}">${tsel[i]?'✓':''}</button><div class="sp"><div class="tt">${esc(S.lang==='ar'?x.ar:x.en)}</div><div class="mut"><span class="chip ${x.pr}">${t(x.pr)}</span></div></div></div>`).join('')}</div>`:`<div class="card empty">${t('tplNone')}</div>`}
  </div><div class="split-side">${charStage('cal')}</div></div>`;
@@ -402,7 +403,8 @@ function profCard(){
  return `<div class="card"><h2>${t('profile')}</h2>
  <div class="fld"><label>${t('pName')}</label><input id="pf-name" value="${esc(p.name||'')}"></div>
  <div class="fld"><label>${t('pJob')}</label><select id="pf-job">${jobs.map(j=>`<option value="${j[0]}" ${(p.job||'')===j[0]?'selected':''}>${j[1]}</option>`).join('')}</select></div>
- ${p.job==='student'?`<div class="fld"><label>${t('stage')}</label><select id="pf-stage">${['school','high','uni','grad'].map(k=>`<option value="${k}" ${(p.stage||'uni')===k?'selected':''}>${t('st_'+k)}</option>`).join('')}</select></div>`:''}
+ <div class="fld"><label>${t('jobFree')}</label><input id="pf-jobx" value="${esc(['','student','grad','emp','free','own'].indexOf(p.job||'')<0?(p.job||''):'')}"></div>
+ ${(p.job==='student'||/student|طالب|طالبة/i.test(p.job||''))?`<div class="fld"><label>${t('stage')}</label><select id="pf-stage">${['school','high','uni','grad'].map(k=>`<option value="${k}" ${(p.stage||'uni')===k?'selected':''}>${t('st_'+k)}</option>`).join('')}</select></div>`:''}
  <div class="fld"><label>${t('pBrand')}</label><input id="pf-brand" value="${esc(p.brand||'')}"></div>
  <div class="fld"><label>${t('pEmail')}</label><input id="pf-email" type="email" value="${esc(p.email||'')}"></div>
  <div class="fld"><label>${t('pPhone')}</label><input id="pf-phone" value="${esc(p.phone||'')}"></div>
@@ -464,7 +466,7 @@ incnew(d){const c=S.calcs.find(x=>x.id===d.id);open(t('addIncome'),[{n:'item',l:
 incdel(d){const c=S.calcs.find(x=>x.id===d.c);c.inc=c.inc.filter(e=>e.id!==d.id)},
 addcat(d){const c=S.calcs.find(x=>x.id===d.id);open(t('newCat'),[{n:'name',l:t('name'),req:1}],x=>{const n=(x.name||'').trim();if(n&&c.cats.indexOf(n)<0)c.cats.push(n)})},
 eedit(d){const c=S.calcs.find(x=>x.id===d.c),e=c.exp.find(y=>y.id===d.id);if(!e)return;open(t('edit'),[{n:'item',l:t('item'),v:e.item,req:1},{n:'amt',l:t('amount'),type:'number',v:e.amt,req:1},{n:'cat',l:t('category'),v:catName(c,e),list:catsOf(c)},{n:'from',l:t('from'),v:e.from},{n:'note',l:t('note'),v:e.note},{n:'date',l:t('date'),type:'date',v:e.date}],x=>{e.item=x.item;e.amt=+x.amt;e.cat=x.cat;e.from=x.from;e.note=x.note;e.date=x.date;if(x.cat&&c.cats.indexOf(x.cat)<0)c.cats.push(x.cat)})},
-profsave(){const g=id=>{const el=document.getElementById(id);return el?el.value:''};S.profile.name=g('pf-name');S.profile.job=g('pf-job');const st=document.getElementById('pf-stage');if(st)S.profile.stage=st.value;S.profile.brand=g('pf-brand');S.profile.email=g('pf-email');S.profile.phone=g('pf-phone');if(S.profile.job==='student'&&S.profile.roles.indexOf('student')<0)S.profile.roles.push('student');render()},
+profsave(){const g=id=>{const el=document.getElementById(id);return el?el.value:''};S.profile.name=g('pf-name');const jx=(g('pf-jobx')||'').trim();S.profile.job=jx||g('pf-job');const st=document.getElementById('pf-stage');if(st)S.profile.stage=st.value;S.profile.brand=g('pf-brand');S.profile.email=g('pf-email');S.profile.phone=g('pf-phone');if(S.profile.job==='student'&&S.profile.roles.indexOf('student')<0)S.profile.roles.push('student');render()},
 trole(d){const k=d.k,i=S.profile.roles.indexOf(k);if(i>=0)S.profile.roles.splice(i,1);else S.profile.roles.push(k);tsel={};render()},
 tstage(d){S.profile.stage=d.k;tsel={};render()},
 tpick(d){const i=d.k;tsel[i]=!tsel[i];render()},
@@ -524,4 +526,6 @@ if(q.get('selftest')){const log=[],ok=(n,c)=>log.push((c?'PASS ':'FAIL ')+n);
  }catch(err){log.push('ERR '+err.message)}
  document.documentElement.setAttribute('data-selftest',log.join(' | '));
 }
-</script></body></html>
+</script>
+<script src="cloud.js"></script>
+</body></html>

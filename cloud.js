@@ -1,0 +1,493 @@
+/* Masar — cloud layer: sign in, sync, import/export, custom personas.
+   Loaded after the app script. Adds itself to the existing app (no rebuild). */
+(function(){
+'use strict';
+var SBURL='https://lktgqjjoduxybvjpfvwg.supabase.co';
+var SBKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxrdGdxampvZHV4eWJ2anBmdndnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDgzNjAsImV4cCI6MjExMjQ4NDM2MH0.3nX5tIQZzPwVxKj_vKCQqaLptPg5A-omVuVY02pR_Mc';
+var DEMO=/[?&]demo=1/.test(location.search)&&/^(localhost|127\.0\.0\.1|file)$/.test(location.hostname);
+var ON=!DEMO && typeof window.supabase!=='undefined' && !!SBURL;
+
+/* ---------- text */
+var I={
+ ar:{login:'تسجيل الدخول',signup:'إنشاء حساب',email:'الإيميل',password:'الباسورد',name:'الاسم',phone:'الموبايل',
+  loginTitle:'ادخلي على حسابك',loginSub:'بياناتك بتتحفظ على السيرفر وتفتحيها من أي جهاز.',
+  noAccount:'معندكيش حساب؟',haveAccount:'عندك حساب بالفعل؟',forgot:'نسيت الباسورد؟',
+  authErr:'مش عارف أدخل. راجعي الإيميل والباسورد.',authNeed:'اكتبي الإيميل والباسورد.',resetSent:'بعتنالك لينك تغيير الباسورد على الإيميل.',resetNeed:'اكتبي الإيميل الأول.',
+  loading:'لحظة…',cloud:'السيرفر والمزامنة',cloudOff:'مش متوصل',signedInAs:'داخل بحساب',signOut:'تسجيل الخروج',
+  syncNow:'تحديث من السيرفر',synced:'متزامن',syncing:'بيزامن…',syncFail:'المزامنة وقعت، هحاول تاني',
+  exportBtn:'تصدير نسخة من بياناتي',importBtn:'استيراد نسخة',importTitle:'مراجعة الاستيراد',importNew:'جديد',
+  importConfirm:'استيراد',cancel:'إلغاء',
+  localDataTitle:'عندك بيانات على المتصفح',localDataBody:'دي بياناتك اللي على الجهاز. تحبي ترفعيها على السيرفر؟',
+  uploadBtn:'ارفعيها للسيرفر',laterBtn:'مش دلوقتي',uploaded:'اترفعت للسيرفر ✓',
+  keepLocal:'بيانات المتصفح زي ما هي. مفيش حاجة اتمسحت.',
+  roles:'الشخصيات',newRole:'+ شخصية جديدة',roleName:'اسم الشخصية',roleTasks:'مهام الشخصية',
+  addRoleTask:'+ مهمة للشخصية',noRoleTasks:'لسه مفيش مهام. ضيفي مهام الشخصية.',delRole:'حذف',
+  myJob:'وظيفتك',jobOther:'وظيفة تانية',jobFree:'أو اكتبي وظيفتك بنفسك',
+  mergeTitle:'في بيانات على السيرفر وعلى الجهاز',mergeBody:'هضيف اللي على الجهاز من غير ما أمسح حاجة من السيرفر.',
+  mergeBtn:'ضيفي بيانات الجهاز',rows:'صفوف',done:'تم',nothingNew:'مفيش حاجة جديدة تضيفيها',pwNew:'باسورد جديد',pwSave:'حفظ الباسورد'},
+ en:{login:'Sign in',signup:'Create account',email:'Email',password:'Password',name:'Name',phone:'Phone',
+  loginTitle:'Sign in to your account',loginSub:'Your data is saved on the server and opens on any device.',
+  noAccount:'No account yet?',haveAccount:'Already have an account?',forgot:'Forgot password?',
+  authErr:'Could not sign in. Check the email and password.',authNeed:'Enter your email and password.',resetSent:'A password reset link is on its way.',resetNeed:'Enter your email first.',
+  loading:'One moment…',cloud:'Server and sync',cloudOff:'Not connected',signedInAs:'Signed in as',signOut:'Sign out',
+  syncNow:'Refresh from server',synced:'Synced',syncing:'Syncing…',syncFail:'Sync failed, retrying',
+  exportBtn:'Export a copy of my data',importBtn:'Import a copy',importTitle:'Review import',importNew:'new',
+  importConfirm:'Import',cancel:'Cancel',
+  localDataTitle:'You have data in this browser',localDataBody:'This is the data on this device. Upload it to the server?',
+  uploadBtn:'Upload to server',laterBtn:'Not now',uploaded:'Uploaded to the server ✓',
+  keepLocal:'Your browser data is untouched. Nothing was deleted.',
+  roles:'Personas',newRole:'+ New persona',roleName:'Persona name',roleTasks:'Persona tasks',
+  addRoleTask:'+ Add a persona task',noRoleTasks:'No tasks yet. Add this persona\'s tasks.',delRole:'Delete',
+  myJob:'Your job',jobOther:'Other job',jobFree:'Or type your own job',
+  mergeTitle:'There is data on the server and on this device',mergeBody:'I will add the device rows without deleting anything on the server.',
+  mergeBtn:'Add device data',rows:'rows',done:'Done',nothingNew:'Nothing new to add',pwNew:'New password',pwSave:'Save password'}
+};
+Object.keys(I).forEach(function(k){Object.assign(T[k],I[k])});
+
+/* ---------- state */
+var sb=null, sess=null, me=null, myEmail='', ready=false, importPending=false, snap=null;
+var syncTimer=null, syncBusy=false, syncErr=false, lastSync=0, memberSig={};
+var authMode='login', authMsg='', impPreview=null, pendingMerge=null;
+
+function note(m){authMsg=m||''}
+function setSync(s){ if(s==='err'){syncErr=true} else if(s==='ok'){syncErr=false;lastSync=Date.now()} syncBusy=(s==='syncing'); }
+function esc2(v){return esc(v)}
+function loc2(){return S.lang==='ar'?'ar-EG-u-nu-latn':'en-US'}
+
+/* ---------- counts / mapping */
+function localCount(){
+  var n=(S.tasks||[]).length+(S.ideas||[]).length+(S.goals||[]).length+(S.calcs||[]).length+(S.roles||[]).length;
+  (S.goals||[]).forEach(function(g){n+=(g.phases||[]).length});
+  (S.calcs||[]).forEach(function(c){n+=(c.exp||[]).length+(c.inc||[]).length+(c.members||[]).length});
+  return n;
+}
+function summaryHTML(){
+  var parts=[];
+  function p(k,n){ if(n) parts.push('<span class="chip">'+esc(t(k))+' '+n+'</span>') }
+  p('tasks',(S.tasks||[]).length); p('ideas',(S.ideas||[]).length); p('goals',(S.goals||[]).length);
+  p('calcs',(S.calcs||[]).length); p('roles',(S.roles||[]).length);
+  return parts.join(' ')||('<span class="mut">'+esc(t('nothingNew'))+'</span>');
+}
+function calcRoleOf(c){
+  if(!c) return null;
+  if(!c.owner_id||c.owner_id===me) return 'owner';
+  var m=(c.members||[]).filter(function(x){return (x.email||'').toLowerCase()===myEmail})[0];
+  return m?m.role:null;
+}
+function rowsFromState(){
+  var R={tasks:[],ideas:[],goals:[],phases:[],calcs:[],members:[],expenses:[],incomes:[],roles:[],profile:[]};
+  if(!me) return R;
+  (S.tasks||[]).forEach(function(x){R.tasks.push({id:x.id,user_id:me,title:x.title||'',pr:x.pr||'medium',due:x.due||null,rep:x.rep||'none',done:!!x.done})});
+  (S.ideas||[]).forEach(function(x){R.ideas.push({id:x.id,user_id:me,text:x.text||'',conv:!!x.conv})});
+  (S.goals||[]).forEach(function(g){
+    R.goals.push({id:g.id,user_id:me,title:g.title||'',start_date:g.start||null,end_date:g.end||null});
+    (g.phases||[]).forEach(function(p,i){R.phases.push({id:p.id,goal_id:g.id,user_id:me,name:p.name||'',s:p.s||null,e:p.e||null,done:!!p.done,pos:i})});
+  });
+  (S.roles||[]).forEach(function(r){R.roles.push({id:r.id,user_id:me,name:r.name||'',tasks:r.tasks||[]})});
+  (S.calcs||[]).forEach(function(c){
+    var role=calcRoleOf(c);
+    if(role==='owner'){
+      R.calcs.push({id:c.id,owner_id:me,name:c.name||'',cur:c.cur||'EGP',budget:Number(c.budget||0),lim:Number(c.limit||80),cats:c.cats||[],cat_limits:c.catLimits||{}});
+      (c.members||[]).forEach(function(m){R.members.push({calc_id:c.id,email:(m.email||'').toLowerCase(),role:m.role||'viewer'})});
+    }
+    if(role==='owner'||role==='editor'){
+      (c.exp||[]).forEach(function(e){R.expenses.push({id:e.id,calc_id:c.id,owner_id:me,item:e.item||'',amt:Number(e.amt||0),from_place:e.from||'',note:e.note||'',cat:catName(c,e),date:e.date||null})});
+      (c.inc||[]).forEach(function(e){R.incomes.push({id:e.id,calc_id:c.id,owner_id:me,item:e.item||'',amt:Number(e.amt||0),src:e.src||'',date:e.date||null})});
+    }
+  });
+  var p=S.profile||{};
+  R.profile.push({id:me,name:p.name||'',job:p.job||'',stage:p.stage||'',roles:p.roles||[],brand:p.brand||'',email:p.email||myEmail,phone:p.phone||''});
+  return R;
+}
+function idsOf(R){
+  function s(a){var o={};a.forEach(function(r){o[r.id]=1});return o}
+  return {tasks:s(R.tasks),ideas:s(R.ideas),goals:s(R.goals),phases:s(R.phases),calcs:s(R.calcs),expenses:s(R.expenses),incomes:s(R.incomes),roles:s(R.roles)};
+}
+
+/* ---------- server io */
+function up(table,rows,conflict){
+  if(!rows||!rows.length) return Promise.resolve();
+  return sb.from(table).upsert(rows,{onConflict:conflict||'id'}).then(function(r){ if(r.error) throw r.error; });
+}
+function delIds(table,ids){
+  if(!ids||!ids.length) return Promise.resolve();
+  return sb.from(table).delete().in('id',ids).then(function(r){ if(r.error) throw r.error; });
+}
+function fetchAll(){
+  var T6=['tasks','ideas','goals','goal_phases','custom_roles','calcs','calc_members','calc_expenses','calc_incomes'];
+  var q=[sb.from('profiles').select('*').eq('id',me).maybeSingle()].concat(T6.map(function(tb){return sb.from(tb).select('*')}));
+  return Promise.all(q).then(function(res){
+    res.forEach(function(r){ if(r.error) throw r.error });
+    return {profile:res[0].data,tasks:res[1].data||[],ideas:res[2].data||[],goals:res[3].data||[],phases:res[4].data||[],roles:res[5].data||[],
+      calcs:res[6].data||[],members:res[7].data||[],expenses:res[8].data||[],incomes:res[9].data||[]};
+  });
+}
+function srvCount(sv){
+  return (sv.tasks.length+sv.ideas.length+sv.goals.length+sv.calcs.length+sv.roles.length+sv.phases.length+sv.expenses.length+sv.incomes.length+(sv.profile?1:0));
+}
+function applySrv(sv){
+  S.tasks=(sv.tasks||[]).map(function(r){return {id:r.id,title:r.title||'',pr:r.pr||'medium',due:r.due||'',rep:r.rep||'none',done:!!r.done}});
+  S.ideas=(sv.ideas||[]).map(function(r){return {id:r.id,text:r.text||'',conv:!!r.conv}});
+  var byGoal={};(sv.phases||[]).forEach(function(p){ (byGoal[p.goal_id]=byGoal[p.goal_id]||[]).push(p) });
+  S.goals=(sv.goals||[]).map(function(g){
+    var ph=(byGoal[g.id]||[]).sort(function(a,b){return (a.pos||0)-(b.pos||0)}).map(function(p){return {id:p.id,name:p.name||'',s:p.s||'',e:p.e||'',done:!!p.done}});
+    return {id:g.id,title:g.title||'',start:g.start_date||'',end:g.end_date||'',phases:ph};
+  });
+  S.roles=(sv.roles||[]).map(function(r){return {id:r.id,name:r.name||'',tasks:r.tasks||[]}});
+  var mem={},exp={},inc={};
+  (sv.members||[]).forEach(function(m){ (mem[m.calc_id]=mem[m.calc_id]||[]).push({email:m.email,role:m.role}) });
+  (sv.expenses||[]).forEach(function(e){ (exp[e.calc_id]=exp[e.calc_id]||[]).push({id:e.id,item:e.item||'',amt:Number(e.amt||0),from:e.from_place||'',note:e.note||'',cat:e.cat||'',date:e.date||''}) });
+  (sv.incomes||[]).forEach(function(e){ (inc[e.calc_id]=inc[e.calc_id]||[]).push({id:e.id,item:e.item||'',amt:Number(e.amt||0),src:e.src||'',date:e.date||''}) });
+  S.calcs=(sv.calcs||[]).map(function(c){
+    return {id:c.id,owner_id:c.owner_id,name:c.name||'',cur:c.cur||'EGP',budget:Number(c.budget||0),limit:Number(c.lim||80),
+      cats:c.cats||[],catLimits:c.cat_limits||{},members:mem[c.id]||[],exp:exp[c.id]||[],inc:inc[c.id]||[]};
+  });
+  if(sv.profile){
+    var p=sv.profile;
+    S.profile={name:p.name||'',job:p.job||'',stage:p.stage||'',roles:p.roles||[],brand:p.brand||'',email:p.email||myEmail,phone:p.phone||''};
+  }
+  memberSig={};
+  S.calcs.forEach(function(c){memberSig[c.id]=JSON.stringify(c.members||[])});
+}
+function mergeMissing(sv){
+  // add rows that exist locally but not on the server (never overwrite either side)
+  var added=0;
+  function have(arr,id){return arr.some(function(x){return x.id===id})}
+  (S.tasks||[]).forEach(function(x){if(!have(sv.tasks,x.id)){sv.tasks.push({id:x.id,user_id:me,title:x.title,pr:x.pr,due:x.due||null,rep:x.rep,done:!!x.done});added++}});
+  (S.ideas||[]).forEach(function(x){if(!have(sv.ideas,x.id)){sv.ideas.push({id:x.id,user_id:me,text:x.text,conv:!!x.conv});added++}});
+  (S.goals||[]).forEach(function(g){
+    if(!have(sv.goals,g.id)){sv.goals.push({id:g.id,user_id:me,title:g.title,start_date:g.start||null,end_date:g.end||null});added++}
+    (g.phases||[]).forEach(function(p){if(!have(sv.phases,p.id)){sv.phases.push({id:p.id,goal_id:g.id,user_id:me,name:p.name,s:p.s||null,e:p.e||null,done:!!p.done,pos:0});added++}});
+  });
+  (S.roles||[]).forEach(function(r){if(!have(sv.roles,r.id)){sv.roles.push({id:r.id,user_id:me,name:r.name,tasks:r.tasks||[]});added++}});
+  (S.calcs||[]).forEach(function(c){
+    if(!have(sv.calcs,c.id)&&(!c.owner_id||c.owner_id===me)){
+      sv.calcs.push({id:c.id,owner_id:me,name:c.name,cur:c.cur,budget:c.budget,lim:c.limit,cats:c.cats||[],cat_limits:c.catLimits||{}});
+      (c.members||[]).forEach(function(m){sv.members.push({calc_id:c.id,email:(m.email||'').toLowerCase(),role:m.role||'viewer'})});
+      (c.exp||[]).forEach(function(e){sv.expenses.push({id:e.id,calc_id:c.id,owner_id:me,item:e.item,amt:e.amt,from_place:e.from||'',note:e.note||'',cat:catName(c,e),date:e.date||null})});
+      (c.inc||[]).forEach(function(e){sv.incomes.push({id:e.id,calc_id:c.id,owner_id:me,item:e.item,amt:e.amt,src:e.src||'',date:e.date||null})});
+      added++;
+    }
+  });
+  return added;
+}
+
+function loadCloud(){
+  return fetchAll().then(function(sv){
+    var n=srvCount(sv), loc=localCount();
+    if(n===0&&loc>0){ importPending=true; ready=true; render(); return; }
+    if(n>0&&loc>0){
+      var added=mergeMissing(sv);
+      applySrv(sv);
+      importPending = added>0;
+      if(added>0) pendingMerge=added;
+    } else { applySrv(sv); importPending=false; }
+    snap=idsOf(rowsFromState());
+    ready=true; localStorage.setItem(KEY,JSON.stringify(S)); render();
+    if(importPending) setTimeout(showBanner,60);
+  }).catch(function(e){ console.error(e); ready=true; render(); });
+}
+
+function syncNow(){
+  if(!sb||!sess||!me||importPending) return Promise.resolve();
+  if(syncBusy) return Promise.resolve();
+  setSync('syncing'); render();
+  var R=rowsFromState();
+  var prev=snap||idsOf({tasks:[],ideas:[],goals:[],phases:[],calcs:[],expenses:[],incomes:[],roles:[]});
+  function gone(tbl,arr){ var cur=idsOf(R)[tbl]; return Object.keys(prev[tbl]||{}).filter(function(id){return !cur[id]}) }
+  var chain=Promise.resolve();
+  chain=chain.then(function(){return up('profiles',R.profile)})
+   .then(function(){return up('tasks',R.tasks)})
+   .then(function(){return up('ideas',R.ideas)})
+   .then(function(){return up('goals',R.goals)})
+   .then(function(){return up('goal_phases',R.phases)})
+   .then(function(){return up('custom_roles',R.roles)})
+   .then(function(){return up('calcs',R.calcs)})
+   .then(function(){return up('calc_members',R.members,'calc_id,email')})
+   .then(function(){return up('calc_expenses',R.expenses)})
+   .then(function(){return up('calc_incomes',R.incomes)})
+   .then(function(){return delIds('tasks',gone('tasks'))})
+   .then(function(){return delIds('ideas',gone('ideas'))})
+   .then(function(){return delIds('goals',gone('goals'))})
+   .then(function(){return delIds('calcs',gone('calcs'))})
+   .then(function(){return delIds('custom_roles',gone('roles'))})
+   .then(function(){return delIds('calc_expenses',gone('expenses'))})
+   .then(function(){return delIds('calc_incomes',gone('incomes'))})
+   .then(function(){ return syncMembers(R) })
+   .then(function(){ snap=idsOf(R); setSync('ok'); render(); })
+   .catch(function(e){ console.error('sync',e); setSync('err'); render(); });
+  return chain;
+}
+function syncMembers(R){
+  var mine=(S.calcs||[]).filter(function(c){return calcRoleOf(c)==='owner'});
+  var chain=Promise.resolve();
+  mine.forEach(function(c){
+    var sig=JSON.stringify(c.members||[]);
+    if(memberSig[c.id]===sig) return;
+    var want=(c.members||[]).map(function(m){return (m.email||'').toLowerCase()});
+    chain=chain.then(function(){
+      return sb.from('calc_members').select('email').eq('calc_id',c.id).then(function(r){
+        if(r.error) throw r.error;
+        var have=(r.data||[]).map(function(x){return x.email});
+        var drop=have.filter(function(e){return want.indexOf(e)<0});
+        if(!drop.length) return;
+        return sb.from('calc_members').delete().eq('calc_id',c.id).in('email',drop).then(function(x){if(x.error) throw x.error});
+      });
+    }).then(function(){ memberSig[c.id]=sig; });
+  });
+  return chain;
+}
+
+/* ---------- auth screen */
+function authScreen(){
+  var signup=authMode==='signup';
+  return '<div style="max-width:430px;margin:5vh auto;padding:0 14px">'+
+   '<div class="card"><div class="row"><span class="logo" style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--c4);font-weight:700">'+esc(APP_NAME[S.lang][0])+'</span>'+
+   '<b class="sp" style="font-size:20px">'+esc(APP_NAME[S.lang])+'</b>'+
+   '<button class="lang" data-act="lang">'+(S.lang==='ar'?'English':'عربي')+'</button></div>'+
+   '<h2 style="margin-top:16px">'+t(signup?'signup':'loginTitle')+'</h2>'+
+   '<p class="mut">'+t('loginSub')+'</p>'+
+   (signup?'<div class="fld"><label>'+t('name')+'</label><input id="au-name" autocomplete="name"></div>'+
+           '<div class="fld"><label>'+t('phone')+'</label><input id="au-phone" inputmode="tel" autocomplete="tel"></div>':'')+
+   '<div class="fld"><label>'+t('email')+'</label><input id="au-email" type="email" autocomplete="username"></div>'+
+   '<div class="fld"><label>'+t('password')+'</label><input id="au-pass" type="password" autocomplete="'+(signup?'new-password':'current-password')+'"></div>'+
+   (authMsg?'<div class="mut" style="color:var(--bad)">'+esc(authMsg)+'</div>':'')+
+   '<div class="row" style="margin-top:14px;gap:8px"><button class="btn sp" data-act="authgo">'+t(signup?'signup':'login')+'</button></div>'+
+   '<div class="row wrap" style="margin-top:12px;gap:10px"><button class="btn sec sm" data-act="authtoggle">'+t(signup?'haveAccount':'noAccount')+'</button>'+
+   (signup?'':'<button class="btn sec sm" data-act="authforgot">'+t('forgot')+'</button>')+'</div>'+
+   '<p class="mut" style="margin-top:14px">'+t('keepLocal')+'</p></div></div>';
+}
+function val(id){var e=document.getElementById(id);return e?(e.value||'').trim():''}
+function doAuth(){
+  var email=val('au-email'), pass=(document.getElementById('au-pass')||{}).value||'';
+  if(!email||!pass){note(t('authNeed'));render();return}
+  var p = authMode==='signup'
+    ? sb.auth.signUp({email:email,password:pass,options:{data:{name:val('au-name'),phone:val('au-phone')}}})
+    : sb.auth.signInWithPassword({email:email,password:pass});
+  p.then(function(r){
+    if(r.error){ note(t('authErr')+' ('+r.error.message+')'); render(); return }
+    if(r.data&&r.data.session){ onSession(r.data.session) }
+    else if(authMode==='signup'){ note(t('authErr')+' (check the email confirmation setting)'); render() }
+  }).catch(function(e){ note(t('authErr')); render(); });
+}
+function doForgot(){
+  var email=val('au-email');
+  if(!email){note(t('resetNeed'));render();return}
+  sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]}).then(function(r){
+    note(r.error?(t('authErr')+' ('+r.error.message+')'):t('resetSent')); render();
+  });
+}
+function onSession(s){
+  sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); ready=false; render();
+  loadCloud();
+}
+function boot(){
+  if(!ON){ ready=true; return }
+  sb=window.supabase.createClient(SBURL,SBKEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.getSession().then(function(r){
+    var s=r.data&&r.data.session;
+    if(s){ sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); return loadCloud(); }
+    ready=true; render();
+  }).catch(function(){ ready=true; render(); });
+  setTimeout(function(){ if(!ready && !sess){ ready=true; render(); } },3000);
+  sb.auth.onAuthStateChange(function(ev,s){
+    if(ev==='PASSWORD_RECOVERY'){ askNewPassword(); return }
+    if(ev==='SIGNED_OUT'){ sess=null; me=null; myEmail=''; ready=true; render(); return }
+    if(s&&(!sess||s.user.id!==me)){ onSession(s) }
+  });
+}
+function askNewPassword(){
+  open(t('pwNew'),[{n:'pw',l:t('password'),type:'password',req:1}],function(d){
+    sb.auth.updateUser({password:d.pw}).then(function(r){ note(r.error?('⚠ '+r.error.message):t('done')); render(); });
+  });
+}
+
+/* ---------- banner for local data not yet uploaded */
+function showBanner(){
+  if(!importPending) return;
+  var el=document.getElementById('masar-banner');
+  if(!el){ el=document.createElement('div'); el.id='masar-banner';
+    el.style.cssText='position:fixed;inset-inline:12px;bottom:12px;z-index:50;max-width:560px;margin:auto;background:var(--c5);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:14px;border:2px solid var(--c3)';
+    document.body.appendChild(el); }
+  el.innerHTML='<b>'+t('localDataTitle')+'</b><div class="mut" style="margin:6px 0">'+t('localDataBody')+'</div>'+
+    '<div class="row wrap" style="gap:6px;margin:6px 0">'+summaryHTML()+'</div>'+
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-act="uploadlocal">'+t('uploadBtn')+'</button>'+
+    '<button class="btn sec sm" data-act="hidelocal">'+t('laterBtn')+'</button></div>';
+}
+function hideBanner(){var el=document.getElementById('masar-banner');if(el)el.remove()}
+
+/* ---------- import / export */
+function exportData(){
+  var payload={app:'masar',v:1,exported_at:new Date().toISOString(),data:S};
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='masar-backup-'+todayS()+'.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+}
+function countState(o){
+  var c={tasks:(o.tasks||[]).length,ideas:(o.ideas||[]).length,goals:(o.goals||[]).length,calcs:(o.calcs||[]).length,roles:(o.roles||[]).length,items:0};
+  (o.calcs||[]).forEach(function(x){c.items+=(x.exp||[]).length+(x.inc||[]).length});
+  return c;
+}
+function handleImportFile(f){
+  if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var obj; try{obj=JSON.parse(rd.result)}catch(e){ alert('JSON?'); return }
+    var data=obj.data||obj;
+    var c=countState(data);
+    var added=0;
+    function have(arr,id){return (arr||[]).some(function(x){return x.id===id})}
+    (data.tasks||[]).forEach(function(x){if(!have(S.tasks,x.id))added++});
+    (data.ideas||[]).forEach(function(x){if(!have(S.ideas,x.id))added++});
+    (data.goals||[]).forEach(function(x){if(!have(S.goals,x.id))added++});
+    (data.calcs||[]).forEach(function(x){if(!have(S.calcs,x.id))added++});
+    (data.roles||[]).forEach(function(x){if(!have(S.roles,x.id))added++});
+    impPreview={data:data,counts:c,added:added};
+    var el=document.createElement('div'); el.id='imp-prev';
+    el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:14px';
+    el.innerHTML='<div style="background:var(--c5);border-radius:22px;padding:20px;max-width:460px;width:100%">'+
+      '<h2>'+t('importTitle')+'</h2>'+
+      '<div class="mut" style="margin:8px 0">'+t('importPreview')+':</div>'+
+      '<div class="row wrap" style="gap:6px">'+
+        '<span class="chip">'+t('tasks')+' '+c.tasks+'</span><span class="chip">'+t('ideas')+' '+c.ideas+'</span>'+
+        '<span class="chip">'+t('goals')+' '+c.goals+'</span><span class="chip">'+t('calcs')+' '+c.calcs+'</span>'+
+        '<span class="chip">'+t('roles')+' '+c.roles+'</span><span class="chip">'+t('expense')+'/'+t('income')+' '+c.items+'</span>'+
+      '</div>'+
+      '<div class="mut" style="margin-top:10px">'+t('importNew')+': <b>'+added+'</b> · '+t('keepLocal')+'</div>'+
+      '<div class="row" style="gap:8px;margin-top:16px"><button class="btn sp" data-act="impok">'+t('importConfirm')+'</button>'+
+      '<button class="btn sec" data-act="impcancel">'+t('cancel')+'</button></div></div>';
+    document.body.appendChild(el);
+  };
+  rd.readAsText(f);
+}
+function commitImport(){
+  var p=impPreview; if(!p) return;
+  var d=p.data, added=0;
+  function have(arr,id){return (arr||[]).some(function(x){return x.id===id})}
+  (d.tasks||[]).forEach(function(x){if(!have(S.tasks,x.id)){S.tasks.push(x);added++}});
+  (d.ideas||[]).forEach(function(x){if(!have(S.ideas,x.id)){S.ideas.push(x);added++}});
+  (d.goals||[]).forEach(function(g){if(!have(S.goals,g.id)){S.goals.push(g);added++}});
+  (d.calcs||[]).forEach(function(c){if(!have(S.calcs,c.id)){S.calcs.push(c);added++}});
+  (d.roles||[]).forEach(function(r){if(!have(S.roles,r.id)){S.roles.push(r);added++}});
+  if(!S.profile||!(S.profile.name||S.profile.phone)){ if(d.profile) S.profile=d.profile }
+  impPreview=null; var el=document.getElementById('imp-prev'); if(el) el.remove();
+  save(); render(); syncNow();
+  note(t('done')+': '+added); render();
+}
+
+/* ---------- settings card */
+function cloudCard(){
+  if(!ON) return '<div class="card"><h2>'+t('cloud')+'</h2><div class="mut">'+t('cloudOff')+'</div></div>';
+  var st=syncErr?t('syncFail'):(syncBusy?t('syncing'):t('synced'));
+  return '<div class="card"><h2>'+t('cloud')+'</h2>'+
+    '<div class="mut">'+t('signedInAs')+': <b>'+esc(myEmail)+'</b></div>'+
+    '<div class="mut">'+st+(lastSync?' · '+new Date(lastSync).toLocaleTimeString(loc2()):'')+'</div>'+
+    (importPending?'<div class="card" style="background:var(--c3);margin-top:10px"><b>'+t('localDataTitle')+'</b><div class="row wrap" style="gap:6px;margin:6px 0">'+summaryHTML()+'</div><button class="btn sm" data-act="uploadlocal">'+t('uploadBtn')+'</button></div>':'')+
+    '<div class="row wrap" style="margin-top:10px;gap:8px">'+
+      '<button class="btn sec sm" data-act="syncnow">'+t('syncNow')+'</button>'+
+      '<button class="btn sec sm" data-act="exportdata">'+t('exportBtn')+'</button>'+
+      '<button class="btn sec sm" data-act="importpick">'+t('importBtn')+'</button>'+
+      '<button class="btn danger sm" data-act="signout">'+t('signOut')+'</button></div>'+
+    '<input type="file" id="imp-file" accept="application/json,.json" style="display:none">'+
+    '<p class="mut" style="margin-top:10px">'+t('keepLocal')+'</p></div>';
+}
+
+/* ---------- personas (custom roles) */
+function tplList2(){
+  var r=S.profile.roles||[], out=[];
+  r.forEach(function(k){
+    if(k.indexOf('custom:')===0){
+      var cr=(S.roles||[]).filter(function(x){return x.id===k.slice(7)})[0];
+      if(cr)(cr.tasks||[]).forEach(function(x){out.push({ar:x.t,en:x.t,pr:x.pr||'medium'})});
+    } else {
+      var src=(k==='student'?(TPLS[S.profile.stage||'uni']||[]):(TPL[k]||[]));
+      src.forEach(function(x){out.push(x)});
+    }
+  });
+  return out;
+}
+function personaChips(){
+  var sel=S.profile.roles||[];
+  var chips=(S.roles||[]).map(function(r){
+    var on=sel.indexOf('custom:'+r.id)>=0;
+    return '<button style="padding:8px 14px;border-radius:16px;font-size:13px;font-weight:700;'+(on?'background:var(--c1);color:var(--c5)':'background:var(--c4);color:var(--c1)')+'" data-act="trole" data-k="custom:'+r.id+'">'+esc(r.name)+'</button>';
+  }).join('');
+  return chips+'<button class="btn sec sm" data-act="newrole">'+t('newRole')+'</button>';
+}
+function personaEditors(){
+  var sel=(S.profile.roles||[]).filter(function(k){return k.indexOf('custom:')===0});
+  return sel.map(function(k){
+    var r=(S.roles||[]).filter(function(x){return x.id===k.slice(7)})[0]; if(!r) return '';
+    var rows=(r.tasks||[]).map(function(x,i){
+      return '<div class="item"><span class="sp">'+esc(x.t)+'</span><span class="chip '+(x.pr||'medium')+'">'+t(x.pr||'medium')+'</span>'+
+        '<button class="btn sec sm" data-act="delroletask" data-r="'+r.id+'" data-i="'+i+'">✕</button></div>';
+    }).join('')||('<div class="mut">'+t('noRoleTasks')+'</div>');
+    return '<div class="card" style="margin-top:10px;background:var(--c4)"><div class="row"><b class="sp">'+esc(r.name)+'</b>'+
+      '<button class="btn sec sm" data-act="delrole" data-id="'+r.id+'">'+t('delRole')+'</button></div>'+rows+
+      '<button class="btn sm" style="margin-top:8px" data-act="roletask" data-id="'+r.id+'">'+t('addRoleTask')+'</button></div>';
+  }).join('');
+}
+
+/* ---------- hooks into the app */
+var _render=render;
+render=function(){
+  if(ON && !DEMO){
+    var app=document.getElementById('app');
+    if(!ready){ app.innerHTML='<div style="display:grid;place-items:center;min-height:60vh"><div class="mut">'+t('loading')+'</div></div>'; return }
+    if(!sess){ app.innerHTML=authScreen(); return }
+  }
+  _render();
+  if(importPending) showBanner();
+};
+var _save=save;
+save=function(){ _save(); if(ON&&sess&&!importPending){ clearTimeout(syncTimer); syncTimer=setTimeout(function(){syncNow()},900); } };
+
+var _vSettings=vSettings;
+vSettings=function(){
+  var html=_vSettings();
+  var card=cloudCard();
+  var i=html.indexOf('<div class="card"><h2>'+t('mode')+'</h2>');
+  if(i<0) return html+card;
+  return html.slice(0,i)+card+html.slice(i);
+};
+tplList=tplList2;
+
+Object.assign(A,{
+  authtoggle:function(){ authMode=(authMode==='signup'?'login':'signup'); note(''); render(); },
+  authgo:function(){ doAuth(); },
+  authforgot:function(){ doForgot(); },
+  signout:function(){ hideBanner(); sb.auth.signOut().then(function(){ sess=null; me=null; ready=true; render(); }); },
+  syncnow:function(){ syncNow(); },
+  exportdata:function(){ exportData(); },
+  importpick:function(){ var i=document.getElementById('imp-file'); if(i) i.click(); },
+  impok:function(){ commitImport(); },
+  impcancel:function(){ impPreview=null; var el=document.getElementById('imp-prev'); if(el) el.remove(); },
+  uploadlocal:function(){ importPending=false; hideBanner(); snap=null; save(); syncNow(); note(t('uploaded')); render(); },
+  hidelocal:function(){ hideBanner(); },
+  newrole:function(){ open(t('newRole'),[{n:'name',l:t('roleName'),req:1}],function(d){
+      var name=(d.name||'').trim(); if(!name) return;
+      S.roles=S.roles||[]; var r={id:uid(),name:name,tasks:[]}; S.roles.push(r);
+      S.profile.roles=S.profile.roles||[]; S.profile.roles.push('custom:'+r.id); tsel={};
+    }); },
+  delrole:function(d){ S.roles=(S.roles||[]).filter(function(r){return r.id!==d.id});
+      S.profile.roles=(S.profile.roles||[]).filter(function(k){return k!=='custom:'+d.id}); tsel={}; },
+  roletask:function(d){ var r=(S.roles||[]).filter(function(x){return x.id===d.id})[0]; if(!r) return;
+      open(t('addRoleTask'),[{n:'t',l:t('title'),req:1},{n:'pr',l:t('priority'),type:'select',o:prOpts(),v:'medium'}],function(x){
+        if(!(x.t||'').trim()) return; r.tasks=r.tasks||[]; r.tasks.push({t:x.t.trim(),pr:x.pr||'medium'}); tsel={};
+      }); },
+  delroletask:function(d){ var r=(S.roles||[]).filter(function(x){return x.id===d.r})[0]; if(!r) return;
+      r.tasks=(r.tasks||[]).filter(function(x,i){return i!==+d.i}); tsel={}; }
+});
+
+document.addEventListener('change',function(e){
+  if(e.target&&e.target.id==='imp-file'&&e.target.files&&e.target.files[0]) handleImportFile(e.target.files[0]);
+});
+document.addEventListener('focus',function(){ if(ON&&sess&&!importPending&&Date.now()-lastSync>120000) syncNow(); },true);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&ON&&sess&&!importPending&&Date.now()-lastSync>60000) syncNow(); });
+
+window.masarCloud={cloudCard:cloudCard,personaChips:personaChips,personaEditors:personaEditors,sync:syncNow};
+window.gateAuth=function(){ return false };
+S.roles=S.roles||[];
+boot();
+})();
