@@ -305,7 +305,6 @@ function mascotSrc(){
   '.dark .mc-card .lang,[data-mode="dark"] .mc-card .lang{color:#F3ECE2!important;border-color:rgba(243,236,226,.35)!important}',
   '.mc-wrap{position:relative;max-width:420px;margin:0 auto;padding:clamp(196px,34vw,214px) 16px 44px}',
   '.mc-art{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:clamp(118px,32vw,150px);z-index:1;pointer-events:none}',
-  '.mc-art:before{content:"";position:absolute;left:50%;top:52%;width:170%;height:130%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(243,236,226,.22) 0%,rgba(243,236,226,0) 68%);pointer-events:none}',
   '.mc-art img{display:block;width:100%;height:auto;transform:rotate(-4deg);filter:drop-shadow(0 10px 18px rgba(0,0,0,.3))}',
   '.mc-f{position:absolute;display:grid;place-items:center;border-radius:12px;background:var(--c5);border:1px solid rgba(0,0,0,.06);box-shadow:0 6px 14px rgba(0,0,0,.25);color:var(--c1)}',
   '.mc-f svg{width:60%;height:60%}',
