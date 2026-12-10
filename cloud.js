@@ -25,7 +25,8 @@ var I={
   addRoleTask:'+ مهمة للشخصية',noRoleTasks:'لسه مفيش مهام. ضيفي مهام الشخصية.',delRole:'حذف',
   myJob:'وظيفتك',jobOther:'وظيفة تانية',jobFree:'أو اكتبي وظيفتك بنفسك',
   mergeTitle:'في بيانات على السيرفر وعلى الجهاز',mergeBody:'هضيف اللي على الجهاز من غير ما أمسح حاجة من السيرفر.',
-  mergeBtn:'ضيفي بيانات الجهاز',rows:'صفوف',done:'تم',nothingNew:'مفيش حاجة جديدة تضيفيها',pwNew:'باسورد جديد',pwSave:'حفظ الباسورد'},
+  mergeBtn:'ضيفي بيانات الجهاز',rows:'صفوف',done:'تم',nothingNew:'مفيش حاجة جديدة تضيفيها',pwNew:'باسورد جديد',pwSave:'حفظ الباسورد',
+  expTitle:'تصدير بيانات الحسابات',expBody:'كل الحسابات المسجّلة: الاسم والسن والموبايل والإيميل والوظيفة وتاريخ التسجيل. الملف بيتنزّل على جهازك، ومفيش أى حاجة بتتمسح.',expCsv:'تنزيل CSV',expXlsx:'تنزيل Excel',expDone:'اتنزّل: {n} حساب',expErr:'التصدير ماقدرش يشتغل'},
  en:{login:'Sign in',signup:'Create account',email:'Email',password:'Password',name:'Name',phone:'Phone',
   loginTitle:'Sign in to your account',loginSub:'Your data is saved on the server and opens on any device.',
   orWith:'or',googleBtn:'Continue with Google',
@@ -42,7 +43,8 @@ var I={
   addRoleTask:'+ Add a persona task',noRoleTasks:'No tasks yet. Add this persona\'s tasks.',delRole:'Delete',
   myJob:'Your job',jobOther:'Other job',jobFree:'Or type your own job',
   mergeTitle:'There is data on the server and on this device',mergeBody:'I will add the device rows without deleting anything on the server.',
-  mergeBtn:'Add device data',rows:'rows',done:'Done',nothingNew:'Nothing new to add',pwNew:'New password',pwSave:'Save password'}
+  mergeBtn:'Add device data',rows:'rows',done:'Done',nothingNew:'Nothing new to add',pwNew:'New password',pwSave:'Save password',
+  expTitle:'Export accounts',expBody:'Every account that signed up: name, age, phone, email, job and sign-up date. The file downloads to this device; nothing is deleted.',expCsv:'Download CSV',expXlsx:'Download Excel',expDone:'Downloaded: {n} accounts',expErr:'Export failed'}
 };
 Object.keys(I).forEach(function(k){Object.assign(T[k],I[k])});
 
@@ -394,7 +396,7 @@ function doForgot(){
 }
 function onSession(s){
   sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); ready=false; render();
-  loadCloud();
+  loadCloud(); checkAdmin();
 }
 function boot(){
   if(!ON){ ready=true; return }
@@ -405,13 +407,13 @@ function boot(){
   window.addEventListener('load',personaRefresh);
   sb.auth.getSession().then(function(r){
     var s=r.data&&r.data.session;
-    if(s){ sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); return loadCloud(); }
+    if(s){ sess=s; me=s.user.id; myEmail=(s.user.email||'').toLowerCase(); checkAdmin(); return loadCloud(); }
     ready=true; render();
   }).catch(function(){ ready=true; render(); });
   setTimeout(function(){ if(!ready && !sess){ ready=true; render(); } },3000);
   sb.auth.onAuthStateChange(function(ev,s){
     if(ev==='PASSWORD_RECOVERY'){ askNewPassword(); return }
-    if(ev==='SIGNED_OUT'){ sess=null; me=null; myEmail=''; ready=true; render(); return }
+    if(ev==='SIGNED_OUT'){ sess=null; me=null; myEmail=''; isAdmin=false; adminChecked=false; ready=true; render(); return }
     if(s&&(!sess||s.user.id!==me)){ onSession(s) }
   });
 }
@@ -512,6 +514,120 @@ function cloudCard(){
     '<p class="mut" style="margin-top:10px">'+t('keepLocal')+'</p></div>';
 }
 
+/* ---------- owner-only export of every account */
+var isAdmin=false, adminChecked=false;
+function checkAdmin(){
+  if(!ON||!sb||!sess){ isAdmin=false; adminChecked=false; return }
+  sb.rpc('is_app_admin').then(function(r){
+    var v=!r.error&&r.data===true, was=isAdmin;
+    isAdmin=v; adminChecked=true;
+    if(v!==was) render();
+  }).catch(function(){ isAdmin=false; adminChecked=true });
+}
+var EXP_HEAD=['الاسم','السن','الموبايل','الإيميل','الوظيفة','تاريخ التسجيل'];
+function expWhen(s){
+  if(!s) return '';
+  var d=new Date(s); if(isNaN(d.getTime())) return String(s);
+  function p(n){return (n<10?'0':'')+n}
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function expRows(data){
+  return (data||[]).map(function(x){
+    return [x.name||'', (x.age==null?'':String(x.age)), x.phone||'', x.email||'', x.job||'', expWhen(x.created_at)];
+  });
+}
+function expCsv(rows){
+  function q(v){ v=String(v==null?'':v); return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v }
+  return '\ufeff'+[EXP_HEAD].concat(rows).map(function(r){return r.map(q).join(',')}).join('\r\n');
+}
+function expSave(name,mime,payload){
+  var blob=new Blob([payload],{type:mime});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+}
+function expRun(kind){
+  if(!sb||!sess) return;
+  var meta=document.getElementById('exp-meta');
+  if(meta) meta.textContent=t('loading');
+  sb.rpc('export_profiles').then(function(r){
+    if(r.error){ if(meta) meta.textContent=t('expErr')+' ('+r.error.message+')'; return }
+    var rows=expRows(r.data), n=rows.length, day=todayS();
+    if(kind==='csv'){
+      expSave('masar-accounts-'+day+'.csv','text/csv;charset=utf-8',expCsv(rows));
+    } else {
+      var nums=rows.map(function(r){
+        var out=r.slice(), a=parseInt(out[1],10);
+        out[1]=(isFinite(a)&&String(a)===String(out[1]).trim())?a:out[1];
+        return out;
+      });
+      expSave('masar-accounts-'+day+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsxBytes(EXP_HEAD,nums,'Accounts'));
+    }
+    if(meta) meta.textContent=t('expDone').replace('{n}',n);
+  }).catch(function(){ if(meta) meta.textContent=t('expErr') });
+}
+/* minimal .xlsx writer: store-only zip + inline strings, right-to-left sheet */
+function xlsxBytes(header,rows,sheetName){
+  var T=(function(){var t=new Int32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c}return t})();
+  function crc32(u8){var c=-1;for(var i=0;i<u8.length;i++)c=T[(c^u8[i])&0xFF]^(c>>>8);return (c^-1)>>>0}
+  function bytes(s){return new TextEncoder().encode(s)}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function col(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+  function put16(a,v){a.push(v&255,(v>>8)&255)}
+  function put32(a,v){a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255)}
+  var body='', all=[header].concat(rows);
+  all.forEach(function(row,ri){
+    body+='<row r="'+(ri+1)+'">';
+    (row||[]).forEach(function(v,ci){
+      var ref=col(ci)+(ri+1);
+      if(typeof v==='number'&&isFinite(v)) body+='<c r="'+ref+'"><v>'+v+'</v></c>';
+      else body+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
+    });
+    body+='</row>';
+  });
+  var W='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="'+W+'">'+
+    '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+    '<sheetFormatPr defaultRowHeight="16"/><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="2" width="8" customWidth="1"/>'+
+    '<col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="30" customWidth="1"/><col min="5" max="5" width="22" customWidth="1"/>'+
+    '<col min="6" max="6" width="20" customWidth="1"/></cols><sheetData>'+body+'</sheetData></worksheet>';
+  var files=[
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+esc(sheetName||'Sheet1')+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="'+W+'"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>'],
+    ['xl/worksheets/sheet1.xml',sheet]
+  ];
+  var parts=[], central=[], offset=0;
+  files.forEach(function(f){
+    var name=bytes(f[0]), data=bytes(f[1]), crc=crc32(data), lh=[], ch=[];
+    put32(lh,0x04034b50); put16(lh,20); put16(lh,0x0800); put16(lh,0); put16(lh,0); put16(lh,0);
+    put32(lh,crc); put32(lh,data.length); put32(lh,data.length); put16(lh,name.length); put16(lh,0);
+    parts.push(new Uint8Array(lh),name,data);
+    put32(ch,0x02014b50); put16(ch,20); put16(ch,20); put16(ch,0x0800); put16(ch,0); put16(ch,0); put16(ch,0);
+    put32(ch,crc); put32(ch,data.length); put32(ch,data.length); put16(ch,name.length); put16(ch,0); put16(ch,0);
+    put16(ch,0); put16(ch,0); put32(ch,0); put32(ch,offset);
+    central.push(new Uint8Array(ch),name);
+    offset+=lh.length+name.length+data.length;
+  });
+  var cdSize=central.reduce(function(a,b){return a+b.length},0), eo=[];
+  put32(eo,0x06054b50); put16(eo,0); put16(eo,0); put16(eo,files.length); put16(eo,files.length);
+  put32(eo,cdSize); put32(eo,offset); put16(eo,0);
+  var seq=parts.concat(central,[new Uint8Array(eo)]), total=seq.reduce(function(a,b){return a+b.length},0);
+  var out=new Uint8Array(total), p=0;
+  seq.forEach(function(b){out.set(b,p);p+=b.length});
+  return out;
+}
+function exportPanel(){
+  if(!isAdmin) return '';
+  return '<div class="card"><h2>'+t('expTitle')+'</h2><div class="mut">'+t('expBody')+'</div>'+
+    '<div class="row wrap" style="gap:8px;margin-top:10px">'+
+    '<button class="btn sm" data-act="excsv">'+t('expCsv')+'</button>'+
+    '<button class="btn sec sm" data-act="exxlsx">'+t('expXlsx')+'</button></div>'+
+    '<div class="mut" id="exp-meta" style="margin-top:8px"></div></div>';
+}
+
 /* ---------- personas (custom roles) */
 function tplList2(){
   var r=S.profile.roles||[], out=[];
@@ -565,7 +681,7 @@ save=function(){ _save(); if(ON&&sess&&!importPending){ clearTimeout(syncTimer);
 var _vSettings=vSettings;
 vSettings=function(){
   var html=_vSettings();
-  var card=cloudCard();
+  var card=cloudCard()+exportPanel();
   var i=html.indexOf('<div class="card"><h2>'+t('mode')+'</h2>');
   if(i<0) return html+card;
   return html.slice(0,i)+card+html.slice(i);
@@ -584,6 +700,8 @@ Object.assign(A,{
   signout:function(){ hideBanner(); sb.auth.signOut().then(function(){ sess=null; me=null; ready=true; render(); }); },
   syncnow:function(){ syncNow(); },
   exportdata:function(){ exportData(); },
+  excsv:function(){ expRun('csv') },
+  exxlsx:function(){ expRun('xlsx') },
   importpick:function(){ var i=document.getElementById('imp-file'); if(i) i.click(); },
   impok:function(){ commitImport(); },
   impcancel:function(){ impPreview=null; var el=document.getElementById('imp-prev'); if(el) el.remove(); },
