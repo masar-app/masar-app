@@ -277,7 +277,7 @@ function mascotSrc(){
   '.mc-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid color-mix(in srgb,var(--c1) 18%,transparent);background:color-mix(in srgb,var(--c5) 70%,transparent);border-radius:14px;padding:11px;font:inherit;font-weight:600;color:var(--c1);cursor:pointer;margin-top:10px}',
   '.mc-sep{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:var(--mut);font-size:12px}',
   '.mc-sep:before,.mc-sep:after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--c1) 16%,transparent)}',
-  '@media(max-width:420px){.mc-wrap{padding-top:clamp(92px,26vw,110px)}.mc-art{width:clamp(120px,38vw,150px)}.mc-card{border-radius:22px;padding:18px 14px}}'
+  '@media(max-width:420px){.mc-wrap{padding-top:clamp(148px,40vw,172px)}.mc-art{top:0;width:clamp(122px,36vw,146px)}.mc-card{border-radius:22px;padding:18px 14px}}'
   ].join('');
   document.head.appendChild(st);
 })();
@@ -298,9 +298,9 @@ function authScreen(){
   var signup=authMode==='signup', src=mascotSrc();
   return '<div class="mc-auth"><div class="mc-wrap">'+
    '<div class="mc-art">'+(src?'<img src="'+src+'" alt="">':'')+
-     '<span class="mc-f mc-f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg></span>'+
-     '<span class="mc-f mc-f2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 13 4.5 4.5L19 7"/></svg></span>'+
-     '<span class="mc-f mc-f3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6.5h16v9H10l-4 3v-3H4Z"/></svg></span>'+
+     '<span class="mc-f mc-f1" style="position:absolute;left:-34px;top:52px;width:32px;height:32px;border-radius:11px;background:#F3ECE2;color:#531B24;display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.28)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg></span>'+
+     '<span class="mc-f mc-f2" style="position:absolute;right:-30px;top:24px;width:28px;height:28px;border-radius:10px;background:#F3ECE2;color:#531B24;display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.28)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 13 4.5 4.5L19 7"/></svg></span>'+
+     '<span class="mc-f mc-f3" style="position:absolute;right:-22px;bottom:12px;width:26px;height:26px;border-radius:9px;background:#F3ECE2;color:#531B24;display:grid;place-items:center;box-shadow:0 6px 14px rgba(0,0,0,.28)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6.5h16v9H10l-4 3v-3H4Z"/></svg></span>'+
      '<span class="mc-star s1">&#10022;</span><span class="mc-star s2">&#10022;</span><span class="mc-star s3">&#10022;</span></div>'+
    '<div class="mc-card"><div class="mc-head"><span class="mc-logo">'+esc(APP_NAME[S.lang][0])+'</span>'+
    '<b class="sp" style="font-size:19px">'+esc(APP_NAME[S.lang])+'</b>'+
