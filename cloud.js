@@ -265,7 +265,7 @@ function mascotSrc(){
   var st=document.createElement('style'); st.id='mc-auth-css';
   st.textContent=[
   '.mc-auth{position:fixed;inset:0;z-index:999;overflow:auto;background:linear-gradient(170deg,var(--c1) 0%,var(--c2) 38%,var(--c3) 78%,var(--c5) 100%)}',
-  '[data-mode="dark"] .mc-auth{background:linear-gradient(170deg,#2C0E14 0%,var(--c1) 42%,var(--c2) 100%)}',
+  '.dark .mc-auth,[data-mode="dark"] .mc-auth{background:linear-gradient(170deg,#240B10 0%,#3E141C 45%,#56202A 100%)}',
   '.mc-wrap{position:relative;max-width:420px;margin:0 auto;padding:clamp(150px,34vw,178px) 16px 44px}',
   '.mc-art{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:clamp(118px,32vw,150px);z-index:1;pointer-events:none}',
   '.mc-art img{display:block;width:100%;height:auto;transform:rotate(-4deg);filter:drop-shadow(0 10px 18px rgba(0,0,0,.3))}',
