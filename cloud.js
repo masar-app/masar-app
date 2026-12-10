@@ -567,6 +567,7 @@ document.addEventListener('change',function(e){
 document.addEventListener('focus',function(){ if(ON&&sess&&!importPending&&Date.now()-lastSync>120000) syncNow(); },true);
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&ON&&sess&&!importPending&&Date.now()-lastSync>60000) syncNow(); });
 
+window.calcRoleOf=calcRoleOf;
 window.masarCloud={cloudCard:cloudCard,personaChips:personaChips,personaEditors:personaEditors,sync:syncNow};
 window.gateAuth=function(){ return false };
 S.roles=S.roles||[];
