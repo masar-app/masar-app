@@ -163,4 +163,15 @@
   }
 
   if (isMobile() && !standalone()) setTimeout(banner, 1500);
+
+  /* keep the install banner alive across app re-renders */
+  (function () {
+    var orig = window.render;
+    if (typeof orig !== 'function') return;
+    window.render = function () {
+      var out = orig.apply(this, arguments);
+      setTimeout(banner, 0);
+      return out;
+    };
+  })();
 })();
