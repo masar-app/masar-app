@@ -1,5 +1,16 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Masar</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مسار — Masar</title>
+<meta name="description" content="مسار: مهام وأفكار وأهداف وحاسبات مصاريف، وبياناتك على حسابك تفتح من أي جهاز.">
+<meta name="theme-color" content="#531B24">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مسار">
 <style>
 :root{--c1:#531B24;--c2:#6A2931;--c3:#C6B7A2;--c4:#E7D8C3;--c5:#F3ECE2;--card:color-mix(in srgb,#fff 60%,var(--c5));--mut:color-mix(in srgb,var(--c1) 72%,var(--c5));--shc:color-mix(in srgb,var(--c1) 16%,transparent);--shh:rgba(255,255,255,.85);--g1:#6A2931;--g2:#531B24;--ht:#F3ECE2;--htm:#E7D8C3;--bad:#9E2A3A;--warn:#8A5A12;--sh:6px 8px 18px var(--shc),-4px -4px 12px var(--shh)}
 *{box-sizing:border-box;margin:0;font-family:'Noto Sans Arabic','Segoe UI',system-ui,sans-serif}
@@ -337,7 +348,7 @@ return`<div class="phead"><h1>${t('settings')}</h1></div>${profCard()}
 <div class="card"><h2>${t('mode')}</h2><div class="seg"><button class="${!dk?'on':''}" data-act="setmode" data-m="light">${sun}${t('light_m')}</button><button class="${dk?'on':''}" data-act="setmode" data-m="dark">${moon}${t('dark_m')}</button></div></div>
 <div class="card"><h2>${t('theme')}</h2><div class="mut">${t('palettes')}</div><div class="grid g2" style="margin-top:10px">${Object.keys(PAL).map(k=>`<div class="card th ${S.theme===k?'on':''}" style="margin:0" data-act="theme" data-k="${k}"><b>${t('th_'+k)}</b>${sw((dk?PALD:PAL)[k])}</div>`).join('')}<div class="card th ${S.theme==='custom'?'on':''}" style="margin:0" data-act="theme" data-k="custom"><b>${t('custom')}</b>${sw(dk?S.customD:S.custom)}</div></div></div>
 <div class="card"><h2>${t('myPalette')}</h2><div class="mut">${t('pick')}</div><div class="row wrap" style="margin:12px 0;gap:16px">${(dk?S.customD:S.custom).map((c,i)=>`<label style="text-align:center;font-size:11px"><input type="color" value="${c}" data-cc="${i}"><div class="mut">${lbl[i]}</div></label>`).join('')}</div><div class="mut" id="ctr">${t('contrast')}: ${Math.min(...pr).toFixed(1)}:1 · ${ok?t('contrastOk'):'⚠ '+t('contrastLow')}</div><div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="cdef">${t('resetDef')}</button></div></div>
-<div class="card"><h2>${t('yourChar')}</h2><div class="row"><div class="ch-fig" style="width:74px;height:74px">${charFig(S.char,charMood())}</div><div class="sp"><b>${esc(charName(CH(S.char)))}</b><div class="mut">${esc(charSp(CH(S.char)))}</div></div></div><div class="row" style="margin-top:12px;gap:8px"><button class="btn sec sm" data-act="charreset">${t('changeChar')}</button><button class="btn sec sm" data-act="charreplay">${t('replay')}</button></div></div><div class="card"><h2>${t('language')}</h2><div class="tabs" style="margin:0"><button class="${S.lang==='ar'?'on':''}" data-act="setlang" data-l="ar">العربية</button><button class="${S.lang==='en'?'on':''}" data-act="setlang" data-l="en">English</button></div></div>`}
+<div class="card"><h2>${t('yourChar')}</h2><div class="row"><div class="ch-fig" style="width:74px;height:74px">${charFig(S.char,charMood())}</div><div class="sp"><b>${esc(charName(CH(S.char)))}</b><div class="mut">${esc(charSp(CH(S.char)))}</div></div></div><div class="row" style="margin-top:12px;gap:8px"><button class="btn sec sm" data-act="charreset">${t('changeChar')}</button><button class="btn sec sm" data-act="charreplay">${t('replay')}</button></div></div><div class="card"><h2>${t('language')}</h2><div class="tabs" style="margin:0"><button class="${S.lang==='ar'?'on':''}" data-act="setlang" data-l="ar">العربية</button><button class="${S.lang==='en'?'on':''}" data-act="setlang" data-l="en">English</button></div></div>${(typeof pwaCard==='function'?pwaCard():'')}`}
 // ---------- modal
 function modalHtml(){const m=modal;return`<div class="modal"><form data-form="1"><h2>${m.title}</h2>${m.fields.map(f=>`<div class="fld"><label>${f.l}</label>${f.type==='select'?`<select name="${f.n}">${f.o.map(o=>`<option value="${esc(o[0])}" ${String(o[0])===String(f.v)?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input name="${f.n}" type="${f.type||'text'}" value="${esc(f.v??'')}" ${f.list?`list="dl-${f.n}"`:''} ${f.req?'required':''} ${f.type==='number'?'step="any" min="0"':''}>`}</div>`).join('')}${m.fields.filter(f=>f.list&&f.list.length).map(f=>`<datalist id="dl-${f.n}">${f.list.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`).join('')}<div class="row" style="margin-top:14px"><button class="btn sp" type="submit">${t('save')}</button>${m.del?`<button class="btn danger" type="button" data-act="mdelx">${t('del')}</button>`:''}<button class="btn sec" type="button" data-act="mclose">${t('cancel')}</button></div></form></div>`}
 const prOpts=()=>['high','medium','low'].map(k=>[k,t(k)]),repOpts=()=>['none','daily','weekly','monthly'].map(k=>[k,t(k)]);
@@ -534,4 +545,5 @@ if(q.get('selftest')){const log=[],ok=(n,c)=>log.push((c?'PASS ':'FAIL ')+n);
 }
 </script>
 <script src="cloud.js?v=20261211a"></script>
+<script src="pwa.js?v=20261214a"></script>
 </body></html>
