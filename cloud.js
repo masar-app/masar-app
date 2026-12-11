@@ -13,7 +13,7 @@ var I={
   loginTitle:'ادخل على حسابك',loginSub:'بياناتك بتتحفظ على السيرفر وتفتحها من أي جهاز.',
   orWith:'أو',googleBtn:'الدخول بجوجل',
   noAccount:'معندكش حساب؟',haveAccount:'عندك حساب بالفعل؟',forgot:'نسيت الباسورد؟',
-  authErr:'مش عارف أدخل. راجع الإيميل والباسورد.',authNeed:'اكتب الإيميل والباسورد.',resetSent:'بعتنالك لينك تغيير الباسورد على الإيميل.',resetNeed:'اكتب الإيميل الأول.',
+  authErr:'مش عارف أدخل. راجع الإيميل والباسورد.',confirmSent:'بعتنا إيميل تأكيد على {email}. افتح اللينك من الإيميل وبعدين ادخل بحسابك.',confirmNeeded:'الإيميل ده لسه مش متأكد. افتح لينك التأكيد اللي بعتناه الأول.',authNeed:'اكتب الإيميل والباسورد.',resetSent:'بعتنالك لينك تغيير الباسورد على الإيميل.',resetNeed:'اكتب الإيميل الأول.',
   loading:'لحظة…',cloud:'السيرفر والمزامنة',cloudOff:'مش متوصل',signedInAs:'داخل بحساب',signOut:'تسجيل الخروج',
   syncNow:'تحديث من السيرفر',synced:'متزامن',syncing:'بيزامن…',syncFail:'المزامنة وقعت، هحاول تاني',
   exportBtn:'تصدير نسخة من بياناتي',importBtn:'استيراد نسخة',importTitle:'مراجعة الاستيراد',importNew:'جديد',
@@ -31,7 +31,7 @@ var I={
   loginTitle:'Sign in to your account',loginSub:'Your data is saved on the server and opens on any device.',
   orWith:'or',googleBtn:'Continue with Google',
   noAccount:'No account yet?',haveAccount:'Already have an account?',forgot:'Forgot password?',
-  authErr:'Could not sign in. Check the email and password.',authNeed:'Enter your email and password.',resetSent:'A password reset link is on its way.',resetNeed:'Enter your email first.',
+  authErr:'Could not sign in. Check the email and password.',confirmSent:'We sent a confirmation email to {email}. Open the link in it, then sign in.',confirmNeeded:'This email is not confirmed yet. Open the confirmation link we sent first.',authNeed:'Enter your email and password.',resetSent:'A password reset link is on its way.',resetNeed:'Enter your email first.',
   loading:'One moment…',cloud:'Server and sync',cloudOff:'Not connected',signedInAs:'Signed in as',signOut:'Sign out',
   syncNow:'Refresh from server',synced:'Synced',syncing:'Syncing…',syncFail:'Sync failed, retrying',
   exportBtn:'Export a copy of my data',importBtn:'Import a copy',importTitle:'Review import',importNew:'new',
@@ -382,9 +382,13 @@ function doAuth(){
     ? sb.auth.signUp({email:email,password:pass,options:{data:{name:val('au-name'),phone:val('au-phone'),age:parseInt(val('au-age'),10)||null}}})
     : sb.auth.signInWithPassword({email:email,password:pass});
   p.then(function(r){
-    if(r.error){ note(t('authErr')+' ('+r.error.message+')'); render(); return }
+    if(r.error){
+      var msg=(r.error.message||'');
+      note(/confirm/i.test(msg)? t('confirmNeeded') : t('authErr')+' ('+msg+')');
+      render(); return;
+    }
     if(r.data&&r.data.session){ onSession(r.data.session) }
-    else if(authMode==='signup'){ note(t('authErr')+' (check the email confirmation setting)'); render() }
+    else if(authMode==='signup'){ note(t('confirmSent').replace('{email}',email)); render() }
   }).catch(function(e){ note(t('authErr')); render(); });
 }
 function doForgot(){
